@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USA 25 daily changes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#efe7d6,#131915);--panel:light-dark(#f8f3e8,#1b231e);--ink:light-dark(#1d1a14,#ece5d3);--mute:light-dark(#6a6252,#a39d8d);
+--line:light-dark(#d8ccb2,#2d3832);--acc:#b5302a;--up:light-dark(#1f7a3d,#5cc47e);--down:light-dark(#b5302a,#ef6b62)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Source Sans 3",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{font:700 26px/1.05 Cinzel,serif;margin:0}
+header p{margin:0;color:var(--mute);font-size:14px}
+header a{color:inherit;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+select,input{font:inherit;padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:inherit;min-height:44px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+nav button{border:0;background:none;color:var(--mute);font:600 15px "Source Sans 3",sans-serif;padding:10px 12px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.sum{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:130px}
+.tile b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.tile span{color:var(--mute);font-size:13px}
+h2{font:700 18px Cinzel,serif;margin:22px 0 8px}
+.wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600;position:sticky;top:0;background:var(--panel)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}
+.mute{color:var(--mute)}
+tr:last-child td{border-bottom:0}
+.empty{color:var(--mute);margin:4px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>USA 25 daily changes</h1>
+  <p id="meta">Loading…</p>
+  <p style="margin-left:auto"><a href="index.html">War map</a> · <a href="#" onclick="LKLock.lock();return false">Lock</a></p>
+</header>
+<main>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-t="day">Day by day</button>
+    <button role="tab" aria-selected="false" data-t="growth">Alliance growth</button>
+    <button role="tab" aria-selected="false" data-t="player">Player history</button>
+  </nav>
+  <section id="t-day">
+    <div class="bar"><label for="day">Day</label><select id="day"></select><span id="dayNote" class="mute"></span></div>
+    <div id="dayOut"></div>
+  </section>
+  <section id="t-growth" hidden>
+    <div class="bar"><label for="span">Compare with</label><select id="span"><option value="1">the day before</option><option value="7" selected>7 days before</option><option value="30">30 days before</option><option value="9999">the first scan</option></select><span id="growNote" class="mute"></span></div>
+    <div id="growOut"></div>
+  </section>
+  <section id="t-player" hidden>
+    <div class="bar"><label for="who">Player</label><input id="who" list="nicks" placeholder="Type a name" autocomplete="off"><datalist id="nicks"></datalist></div>
+    <div id="playerOut"><p class="empty">Pick a player to see their points and castles each day.</p></div>
+  </section>
+</main>
+<script src="lk-unlock.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const fmt=n=>Number(n||0).toLocaleString('en-US');
+const sg=n=>n>0?`<span class="up">+${fmt(n)}</span>`:n<0?`<span class="down">−${fmt(-n)}</span>`:'<span class="mute">0</span>';
+const coord=(x,y)=>`<a href="l+k://coordinates?${x},${y}&364" style="color:inherit">${x},${y}</a>`;
+let M=null, HIST=null; const cache=new Map();
+
+function table(title,cols,rows,limit=200){
+  if(!rows.length)return'';
+  const more=rows.length>limit?`<p class="empty">Showing ${limit} of ${fmt(rows.length)}.</p>`:'';
+  return `<h2>${esc(title)} <span class="mute" style="font:600 14px 'Source Sans 3'">(${fmt(rows.length)})</span></h2><div class="wrap"><table><thead><tr>${cols.map(c=>`<th${c[1]?' class="n"':''}>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${
+    rows.slice(0,limit).map(r=>'<tr>'+r.map((v,i)=>`<td${cols[i][1]?' class="n"':''}>${v}</td>`).join('')+'</tr>').join('')}</tbody></table></div>${more}`;
+}
+async function showDay(date){
+  const out=$('#dayOut'); out.innerHTML='<p class="mute">Loading…</p>';
+  try{
+    if(!cache.has(date))cache.set(date,await LKLock.fetchJson('changes/'+date+'.enc'));
+    const d=cache.get(date); const P=d.players;
+    $('#dayNote').textContent='compared with '+d.prevDate;
+    out.innerHTML=`<div class="sum">
+      <div class="tile"><b>${fmt(d.conquered.length)}</b><span>castles conquered</span></div>
+      <div class="tile"><b>${fmt(d.claimed.length)}</b><span>free castles taken</span></div>
+      <div class="tile"><b>${fmt(d.abandoned.length)}</b><span>abandoned</span></div>
+      <div class="tile"><b>${fmt(P.new.length)}</b><span>new players</span></div>
+      <div class="tile"><b>${fmt(P.gone.length)}</b><span>players gone</span></div></div>`
+    + table('Castles conquered',[['Castle'],['Coords'],['Points',1],['From'],['To']],d.conquered.map(c=>[esc(c.name),coord(c.x,c.y),fmt(c.points),esc(c.from),esc(c.to)]))
+    + table('Free castles taken',[['Castle'],['Coords'],['Points',1],['By']],d.claimed.map(c=>[esc(c.name),coord(c.x,c.y),fmt(c.points),esc(c.to)]))
+    + table('Abandoned (now free)',[['Castle'],['Coords'],['Points',1],['Was']],d.abandoned.map(c=>[esc(c.name),coord(c.x,c.y),fmt(c.points),esc(c.from)]))
+    + table('Alliances',[['Rank',1],['Alliance'],['Points',1],['Δ',1],['Members',1],['Δ',1],['Castles',1],['Δ',1]],d.alliances.filter(a=>a.status!=='gone').map(a=>[
+        (a.rank??'')+(a.dRank?` <span class="${a.dRank>0?'up':'down'}">${a.dRank>0?'▲':'▼'}${Math.abs(a.dRank)}</span>`:''),esc(a.name)+(a.status?` <span class="mute">(${a.status})</span>`:''),fmt(a.points),sg(a.dPoints),fmt(a.members),sg(a.dMembers),fmt(a.castles),sg(a.dCastles)]),60)
+    + table('Top growth',[['Player'],['Points',1],['Δ points',1],['Castles',1],['Δ castles',1]],P.gainers.map(x=>[esc(x.nick),fmt(x.points),sg(x.dPoints),fmt(x.castles),sg(x.dCastles)]),25)
+    + table('Biggest drops',[['Player'],['Points',1],['Δ points',1],['Castles',1],['Δ castles',1]],P.losers.map(x=>[esc(x.nick),fmt(x.points),sg(x.dPoints),fmt(x.castles),sg(x.dCastles)]),25)
+    + table('Alliance moves',[['Player'],['From'],['To']],P.allianceMoves.map(x=>[esc(x.nick),esc(x.from),esc(x.to)]))
+    + table('New players',[['Player'],['Points',1],['Castles',1]],P.new.map(x=>[esc(x.nick),fmt(x.points),fmt(x.castles)]))
+    + table('Players gone',[['Player'],['Last points',1]],P.gone.map(x=>[esc(x.nick),fmt(x.points)]))
+    + table('New castles on the map',[['Castle'],['Coords'],['Owner']],d.newCastles.map(c=>[esc(c.name),coord(c.x,c.y),esc(c.owner)]),60);
+  }catch(e){out.innerHTML='<p class="down">Could not load that day: '+esc(e.message)+'</p>'}
+}
+async function hist(){if(!HIST)HIST=await LKLock.fetchJson('history.enc');return HIST}
+async function showGrowth(){
+  const out=$('#growOut');
+  try{
+    const H=await hist(); const dates=[...new Set(H.alliances.rows.map(r=>r[0]))].sort();
+    if(!dates.length){out.innerHTML='<p class="empty">No history yet.</p>';return}
+    const last=dates[dates.length-1], want=+$('#span').value;
+    const base=dates[Math.max(0,dates.length-1-want)];
+    $('#growNote').textContent=base===last?'Only one day so far.':`${base} → ${last}`;
+    const at=d=>new Map(H.alliances.rows.filter(r=>r[0]===d).map(r=>[r[1],r]));
+    const A1=at(last),A0=at(base);
+    const rows=[...A1.values()].sort((a,b)=>a[4]-b[4]).map(r=>{const o=A0.get(r[1]);return [fmt(r[4]),esc(r[2]),fmt(r[3]),o?sg(r[3]-o[3]):'<span class="mute">new</span>',fmt(r[5]),o?sg(r[5]-o[5]):'',fmt(r[6]),o?sg(r[6]-o[6]):'']});
+    const W=new Map(H.world.rows.map(r=>[r[0],r])); const w1=W.get(last),w0=W.get(base);
+    out.innerHTML=(w1?`<div class="sum">
+      <div class="tile"><b>${fmt(w1[2])}</b><span>owned castles ${w0?sg(w1[2]-w0[2]):''}</span></div>
+      <div class="tile"><b>${fmt(w1[3])}</b><span>free castles ${w0?sg(w1[3]-w0[3]):''}</span></div>
+      <div class="tile"><b>${fmt(w1[4])}</b><span>players ${w0?sg(w1[4]-w0[4]):''}</span></div>
+      <div class="tile"><b>${fmt(w1[6])}</b><span>total player points ${w0?sg(w1[6]-w0[6]):''}</span></div></div>`:'')
+      + table('Alliances',[['Rank',1],['Alliance'],['Points',1],['Δ',1],['Members',1],['Δ',1],['Castles',1],['Δ',1]],rows,80);
+  }catch(e){out.innerHTML='<p class="down">Could not load history: '+esc(e.message)+'</p>'}
+}
+async function showPlayer(){
+  const H=await hist(); const q=$('#who').value.trim().toLowerCase(); if(!q)return;
+  const rows=H.players.rows.filter(r=>String(r[2]).toLowerCase()===q);
+  const ids=[...new Set(rows.map(r=>r[1]))];
+  if(!rows.length){$('#playerOut').innerHTML='<p class="empty">No player with that exact name.</p>';return}
+  const anames=new Map(H.alliances.rows.map(r=>[r[1],r[2]]));
+  let prev=null;
+  $('#playerOut').innerHTML=table(rows[0][2]+(ids.length>1?' (several players share this name)':''),[['Day'],['Points',1],['Δ',1],['Castles',1],['Δ',1],['Rank',1],['Alliance']],
+    rows.sort((a,b)=>a[0]<b[0]?-1:1).map(r=>{const o=prev;prev=r;return [r[0],fmt(r[3]),o?sg(r[3]-o[3]):'',fmt(r[6]),o?sg(r[6]-o[6]):'',fmt(r[4]),esc(anames.get(r[5])||'')]}).reverse(),400);
+}
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='t-'+b.dataset.t);
+  if(b.dataset.t==='growth')showGrowth();
+  if(b.dataset.t==='player')hist().then(H=>{$('#nicks').innerHTML=[...new Set(H.players.rows.filter(r=>r[0]===H.players.rows[H.players.rows.length-1][0]).map(r=>r[2]))].sort().map(n=>`<option value="${esc(n)}">`).join('')});
+});
+$('#span').onchange=showGrowth;
+$('#who').onchange=showPlayer;
+$('#day').onchange=e=>showDay(e.target.value);
+
+(async()=>{try{
+  M=await LKLock.manifest(); await LKLock.unlock();
+  $('#meta').textContent=`Latest scan ${M.latest||'none yet'} · ${M.snapshots.length} days recorded`;
+  const days=[...M.changes].reverse();
+  if(!days.length){$('#dayOut').innerHTML='<p class="empty">Changes start after the second daily scan.</p>';return}
+  $('#day').innerHTML=days.map(d=>`<option>${d}</option>`).join('');
+  showDay(days[0]);
+}catch(e){$('#meta').textContent=e.message}})();
+</script>
+</body>
+</html>

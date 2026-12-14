@@ -1,0 +1,8 @@
+# Plain (unencrypted) scan data must never be committed in this public repo.
+data.json
+scan-info.json
+CHANGES.md
+snapshots/*.json.gz
+history/
+changes/*.md
+changes/*.json

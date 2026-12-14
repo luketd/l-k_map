@@ -1,0 +1,44 @@
+name: Daily USA 25 map scan
+
+on:
+  schedule:
+    # 10:23 UTC = 5:23 AM Eastern (6:23 AM in summer). GitHub can start scheduled runs late;
+    # the snapshot is dated by when the scan actually ran (Eastern).
+    - cron: '23 10 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Scan the map and record changes (encrypted)
+        env:
+          LK_LOGIN: ${{ secrets.LK_LOGIN }}
+          LK_PASSWORD: ${{ secrets.LK_PASSWORD }}
+          LK_DEVICE_ID: ${{ secrets.LK_DEVICE_ID }}
+          MAP_PASSWORD: ${{ secrets.MAP_PASSWORD }}
+          LK_WORLD_ID: '364'
+        run: node scripts/lk-map.mjs
+      - name: Commit (encrypted files only)
+        run: |
+          # Never commit plain data: remove any left over from older versions.
+          rm -f data.json scan-info.json CHANGES.md snapshots/*.json.gz
+          rm -rf history changes/*.md changes/*.json
+          git config user.name "usa25-scan bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A .
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -m "Map scan $(TZ=America/New_York date +%Y-%m-%d)"
+          git push

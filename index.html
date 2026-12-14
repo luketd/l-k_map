@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USA 25 war map</title>
+<meta name="claude:search" content="An interactive world map for a Lords and Knights game world, plotting every castle from a scan. You paint alliances and players as friendly, enemy or neutral, filter targets, measure travel times, draw take and fake areas that are split into per-player orders, and keep an operations list with notes. Dark strategy war-room map with a side panel of tools, like a game map planner or attack planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#efe7d6,#131915);--panel:light-dark(#f8f3e8,#1b231e);--ink:light-dark(#1d1a14,#ece5d3);--mute:light-dark(#6a6252,#a39d8d);
+--line:light-dark(#d8ccb2,#2d3832);--ground:light-dark(#e2d7bf,#0d120f);--grid:light-dark(#d3c6a8,#1a231d);--free:light-dark(#b5aa90,#39413a);--un:light-dark(#6f6857,#b4ad9c);
+--acc:#b5302a;--btn:light-dark(#ebe2cf,#25302a);--btnon:light-dark(#1d1a14,#ece5d3);--btnonink:light-dark(#f8f3e8,#1b231e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{font:700 26px/1.05 Cinzel,serif;margin:0;letter-spacing:.02em}
+header p{margin:0;color:var(--mute);font-size:14px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
+#mapwrap{position:relative;min-height:0;background:var(--ground);overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:100%;cursor:crosshair}
+aside{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+nav{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{flex:1;border:0;background:none;color:var(--mute);font:600 15px "Source Sans 3",sans-serif;padding:12px 8px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.pane{flex:1;overflow-y:auto;padding:14px 16px 24px}
+.pane[hidden]{display:none}
+h2{font:700 19px/1.2 Cinzel,serif;margin:0 0 6px}
+h3{font-size:15px;margin:18px 0 6px}
+.mute{color:var(--mute);font-size:14px}
+button,select,input,textarea{font:inherit;color:inherit}
+.b{background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:40px;cursor:pointer;font-size:15px}
+.b:hover{border-color:var(--mute)}
+.b.on{background:var(--btnon);color:var(--btnonink);border-color:var(--btnon)}
+.b.sm{min-height:34px;padding:3px 9px;font-size:14px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=text],input[type=number],input[type=search],input[type=datetime-local],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:16px;min-height:40px;width:100%}
+input[type=color]{width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+label{display:block;font-size:14px;color:var(--mute);margin:8px 0 3px}
+label.ck{display:inline-flex;align-items:center;gap:6px;color:var(--ink);margin:4px 12px 4px 0;font-size:15px}
+label.ck input{width:18px;height:18px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:10px 0}
+dt{color:var(--mute);font-size:14px}dd{margin:0;overflow-wrap:anywhere}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--btn);padding:4px 9px;min-height:34px;min-width:34px;cursor:pointer;font-size:14px;font-weight:600;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--btnon);color:var(--btnonink)}
+.seg button.on[data-m=f]{background:var(--cf);color:#fff}.seg button.on[data-m=e]{background:var(--ce);color:#fff}.seg button.on[data-m=n]{background:var(--cn);color:#fff}.seg button.on[data-m=x]{background:var(--btnon);color:var(--btnonink)}
+.list{list-style:none;margin:6px 0;padding:0}
+.list li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.list li .nm{flex:1;overflow:hidden}
+.nm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{color:var(--mute);font-size:13px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.res{cursor:pointer}.res:hover b{text-decoration:underline}
+.op{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--bg)}
+.op.done{opacity:.6}
+.op .top{display:flex;gap:8px;align-items:start}
+.times{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:15px;margin:8px 0}
+.times b{font-variant-numeric:tabular-nums}
+.big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+a{color:inherit}
+code{font-size:13px;overflow-wrap:anywhere}
+.tb{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.tb>*{pointer-events:auto}
+.tb .b{background:var(--panel);box-shadow:0 1px 3px #0003}
+.tb .b.on{background:var(--btnon)}
+#brush{display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;gap:6px;flex-wrap:wrap;align-items:center;box-shadow:0 1px 3px #0003}
+#brush.show{display:flex}
+#areaStrip{display:none;position:absolute;top:62px;left:10px;right:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;gap:8px;flex-wrap:wrap;align-items:center;box-shadow:0 1px 3px #0003;z-index:2}
+#areaStrip.show{display:flex}
+.seg button.on[data-ak=take]{background:#c7302a;color:#fff}.seg button.on[data-ak=hard]{background:#d97a00;color:#fff}.seg button.on[data-ak=fake]{background:#138a9e;color:#fff}
+details.pl{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--bg)}
+details.pl summary{cursor:pointer;padding:10px 12px;font-weight:600;min-height:44px}
+details.pl .in{padding:0 12px 10px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:5px;padding:1px 6px;color:#fff}
+.tag.take{background:#c7302a}.tag.hard{background:#d97a00}.tag.fake{background:#138a9e}
+.bad{color:#c7302a}
+details.sec{border-top:1px solid var(--line);margin-top:10px}
+details.sec>summary{font-weight:700;font-size:16px;padding:12px 0;cursor:pointer;min-height:44px;list-style-position:inside}
+details.sec>summary .mute{font-weight:400}
+details.ow{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--bg)}
+details.ow>summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;min-height:44px;list-style:none}
+details.ow>summary::-webkit-details-marker{display:none}
+details.ow>summary::before{content:"▸";color:var(--mute)}details.ow[open]>summary::before{content:"▾"}
+details.ow .list{margin:0;padding:0 10px 6px 26px}
+#legend{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 12px;max-width:calc(100% - 20px);opacity:.95}
+#legend span{display:inline-flex;align-items:center;gap:5px}
+#coord{position:absolute;right:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:13px;font-variant-numeric:tabular-nums}
+#tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px;max-width:280px;box-shadow:0 2px 8px #0004;display:none;z-index:3}
+#tip b{display:block}
+#meas{position:absolute;top:62px;left:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;display:none;max-width:300px;box-shadow:0 1px 3px #0003}
+#toast{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);background:var(--btnon);color:var(--btnonink);border-radius:8px;padding:7px 14px;font-size:15px;display:none;z-index:4;max-width:90%}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:17px}
+.warn{background:light-dark(#fbe9c6,#3a3020);border:1px solid light-dark(#e2c27e,#6b5a33);border-radius:8px;padding:8px 10px;font-size:14px;margin:10px 0}
+textarea{min-height:64px;resize:vertical}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600;font-size:13px}
+td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:62vh auto}aside{border-left:0;border-top:1px solid var(--line)}.pane{overflow:visible}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>USA 25 war map</h1>
+  <p id="meta">Loading the world scan…</p>
+  <p style="margin-left:auto"><a href="changes.html" style="color:inherit;font-weight:600">Daily changes</a> · <a href="#" onclick="LKLock.lock();return false" style="color:inherit">Lock</a></p>
+</header>
+<main>
+  <div id="mapwrap">
+    <canvas id="cv" aria-label="World map. Drag to pan, scroll or pinch to zoom, click a castle for details."></canvas>
+    <div id="loading">Loading 8,700 castles…</div>
+    <div class="tb">
+      <div class="seg" role="group" aria-label="Map mode">
+        <button id="mSel" class="on" data-mode="sel" title="Click castles to see details">Select</button>
+        <button id="mPaint" data-mode="paint" title="Click castles to mark their alliance or player">Paint</button>
+        <button id="mMeas" data-mode="meas" title="Click two castles to measure">Measure</button>
+        <button id="mArea" data-mode="area" title="Drag a box to mark an area for an op">Area</button>
+      </div>
+      <button class="b sm" id="zIn" aria-label="Zoom in">+</button>
+      <button class="b sm" id="zOut" aria-label="Zoom out">−</button>
+      <button class="b sm" id="zFit">Whole world</button>
+      <button class="b sm" id="zMe">My castles</button>
+      <div id="brush" role="group" aria-label="Paint brush">
+        <span class="seg"><button data-on="a" class="on">Alliance</button><button data-on="p">Player</button></span>
+        <span class="seg" id="brushMark"><button data-m="f" class="on">Friendly</button><button data-m="e">Enemy</button><button data-m="n">Neutral</button><button data-m="x">Clear</button></span>
+        <button class="b sm" id="undo" disabled>Undo</button>
+      </div>
+    </div>
+    <div id="areaStrip" role="group" aria-label="Area kind">
+        <span class="seg" id="areaKind"><button data-ak="take" class="on">Take</button><button data-ak="hard">Hard fake</button><button data-ak="fake">Fake</button><button data-ak="erase">Erase</button></span>
+        <span class="mute" id="areaHint">Drag to draw. Drag inside a box to move it, or a corner to resize it. Right-drag or two fingers to pan.</span>
+      </div>
+    <div id="meas"></div>
+    <div id="legend"></div>
+    <div id="coord">–</div>
+    <div id="tip"></div>
+    <div id="toast" role="status"></div>
+  </div>
+  <aside>
+    <nav role="tablist">
+      <button role="tab" data-tab="castle" aria-selected="true">Castle</button>
+      <button role="tab" data-tab="paint" aria-selected="false">Paint</button>
+      <button role="tab" data-tab="find" aria-selected="false">Find</button>
+      <button role="tab" data-tab="area" aria-selected="false">Area op</button>
+      <button role="tab" data-tab="ops" aria-selected="false">Ops</button>
+      <button role="tab" data-tab="setup" aria-selected="false">Setup</button>
+    </nav>
+    <section class="pane" id="p-castle"><h2>No castle selected</h2><p class="mute">Click a castle on the map, or use Find to search.</p></section>
+    <section class="pane" id="p-paint" hidden>
+      <h2>Paint the map</h2>
+      <p class="mute">Your own alliance is coloured automatically. Mark other alliances, or single players, as friendly, enemy or neutral. A player mark beats their alliance's mark. Pick a swatch to give an alliance its own colour. You can also switch the map to Paint and click castles.</p>
+      <div id="paintSum" class="row"></div>
+      <h3>Alliances</h3>
+      <input type="search" id="aq" placeholder="Search alliances">
+      <ul class="list" id="aList"></ul>
+      <h3>Players</h3>
+      <input type="search" id="pq" placeholder="Search players (marked players show first)">
+      <ul class="list" id="pList"></ul>
+    </section>
+    <section class="pane" id="p-find" hidden>
+      <h2>Find targets</h2>
+      <p class="mute">Everything matching shows below, nearest first, and gets a ring on the map.</p>
+      <label>Owner is</label>
+      <div class="row" id="fSt"></div>
+      <label>Type</label>
+      <div class="row" id="fTy"></div>
+      <div class="grid2">
+        <div><label for="fMin">Min points</label><input type="number" id="fMin" min="0" placeholder="0"></div>
+        <div><label for="fMax">Max points</label><input type="number" id="fMax" min="0" placeholder="any"></div>
+        <div><label for="fFrom">Near</label><select id="fFrom"><option value="mine">My castles</option><option value="sel">Selected castle</option><option value="any">Anywhere</option></select></div>
+        <div><label for="fRad">Within fields</label><input type="number" id="fRad" min="1" value="15"></div>
+      </div>
+      <label for="fAl">Alliance</label>
+      <select id="fAl"></select>
+      <label for="fName">Name or player contains</label>
+      <input type="search" id="fName" placeholder="Castle name or player">
+      <label class="ck"><input type="checkbox" id="fProt" checked> Hide players on vacation or under attack protection</label>
+      <div class="row" style="margin-top:10px"><button class="b" id="fAdd">Add top 20 to ops</button><button class="b" id="fClear">Clear rings</button></div>
+      <p id="fCount" class="mute"></p>
+      <ul class="list" id="fList"></ul>
+    </section>
+    <section class="pane" id="p-area" hidden>
+      <h2>Area op</h2>
+      <p class="mute">Add your team, then switch the map to Area and drag boxes: Take for castles to capture, Hard fake for big fakes, and Fake for single-troop fakes (15 to 30 per person by default). The plan below updates as you go.</p>
+      <div class="row" style="margin:6px 0"><select id="opSel" style="flex:1;width:auto" aria-label="Saved op"></select><button class="b sm" id="opNew">New op</button><button class="b sm" id="opDup">Copy</button><button class="b sm" id="opRen">Rename</button><button class="b sm" id="opDel">Delete</button></div>
+      <div class="row" id="opRenRow" hidden><input type="text" id="opName" style="flex:1;width:auto" aria-label="Op name"><button class="b sm" id="opRenOk">Save name</button></div>
+      <div id="scanDiff"></div>
+      <details class="sec" data-sec="team" open><summary>Team <span class="mute" id="secCount-team"></span></summary>
+      <textarea id="tPaste" placeholder="One per line: name, OT, captures&#10;FM Luke, 45k, 3&#10;Red Dwarf, 60000, 4"></textarea>
+      <div class="row" style="margin-top:6px"><button class="b sm" id="tAdd">Add to team</button><button class="b sm" id="tMe">Add me</button><button class="b sm" id="tClear">Clear team</button></div>
+      <div class="row" style="margin-top:6px"><select id="rsSel" style="flex:1;width:auto" aria-label="Saved rosters"></select><button class="b sm" id="rsLoad">Load roster</button><button class="b sm" id="rsDel">Delete</button></div>
+      <div class="row" style="margin-top:6px"><input type="text" id="rsName" placeholder="Roster name, e.g. Legion main" style="flex:1;width:auto"><button class="b sm" id="rsSave">Save team as roster</button></div>
+      <table style="margin-top:8px"><thead><tr><th>Player</th><th>OT</th><th>Caps</th><th></th></tr></thead><tbody id="tList"></tbody></table>
+      </details>
+      <details class="sec" data-sec="areas" open><summary>Areas <span class="mute" id="secCount-areas"></span></summary>
+      <ul class="list" id="arList"></ul>
+      </details>
+      <details class="sec" data-sec="enemy" open><summary>Enemy players in your areas <span class="mute" id="secCount-enemy"></span></summary>
+      <p class="mute">Take: capture their castles in Take areas. Fake only: hard fake them instead of capturing. Skip: leave them alone everywhere. Set a whole alliance at once, or one player. Players on vacation or under attack protection start on Skip.</p>
+      <div id="owList"></div>
+      </details>
+      <details class="sec" data-sec="troops"><summary>Troops and timing <span class="mute" id="secCount-troops"></span></summary>
+      <div class="grid2">
+        <div><label for="qCapMin">Capture, min troops</label><input type="number" id="qCapMin" min="0" step="500"></div>
+        <div><label for="qCapMax">Capture, max troops</label><input type="number" id="qCapMax" min="0" step="500"></div>
+        <div><label for="qHfMin">Hard fake, min</label><input type="number" id="qHfMin" min="0" step="500"></div>
+        <div><label for="qHfMax">Hard fake, max</label><input type="number" id="qHfMax" min="0" step="500"></div>
+        <div><label for="qFtMin">Fortress capture, min</label><input type="number" id="qFtMin" min="0" step="1000"></div>
+        <div><label for="qFtMax">Fortress capture, max</label><input type="number" id="qFtMax" min="0" step="1000"></div>
+        <div><label for="qFhMin">Fortress hard fake, min</label><input type="number" id="qFhMin" min="0" step="1000"></div>
+        <div><label for="qFhMax">Fortress hard fake, max</label><input type="number" id="qFhMax" min="0" step="1000"></div>
+        <div><label for="qHfPer">Hard fakes per target</label><input type="number" id="qHfPer" min="1" max="10"></div>
+        <div><label for="qFkMin">Fakes per person, min</label><input type="number" id="qFkMin" min="0"></div>
+        <div><label for="qFkMax">Fakes per person, max</label><input type="number" id="qFkMax" min="0"></div>
+        <div><label for="qUnit">Slowest unit</label><select id="qUnit"></select></div>
+      </div>
+      <h3>Landing</h3>
+      <div class="grid2">
+        <div style="grid-column:1/-1"><label for="qLand">Land at</label><input type="datetime-local" step="1" id="qLand"></div>
+        <div><label for="qOffTake">Captures land (sec after)</label><input type="number" id="qOffTake" step="10"></div>
+        <div><label for="qOffHard">Hard fakes land (sec after)</label><input type="number" id="qOffHard" step="10"></div>
+        <div><label for="qOffFake">Fakes land (sec after)</label><input type="number" id="qOffFake" step="10"></div>
+        <div><label for="qWin">Spread each group over (sec)</label><input type="number" id="qWin" min="0" step="10"></div>
+        <div><label for="qSun">Sunrise (night ends)</label><input type="time" id="qSun"></div>
+        <div><label for="qNight">Night starts</label><input type="time" id="qNight"></div>
+        <div><label for="qBd">First battle after landing (min)</label><input type="number" id="qBd" min="0"></div>
+      </div>
+      <p class="mute">Negative seconds land before the main time. Night mode (default 1:31 to 9:31 AM, your time) means more attacker losses, and it's judged by when the battle starts, not the landing. Times are in your own time zone.</p>
+      <div class="row"><button class="b sm" id="qAfterSun">First battle 2 min after next sunrise</button></div>
+      <label>Hit castles owned by (free castles only count for captures)</label>
+      <div class="row" id="qSt"></div>
+      <label>Capture these types</label>
+      <div class="row" id="qCt"></div>
+      <p class="mute">Fortresses and cities use the fortress troop numbers and go first to the players with the most OT. Hard fakes on them lean the same way.</p>
+      <label class="ck"><input type="checkbox" id="qC2h"> Hard fake capture targets nobody can take</label>
+      </details>
+      <details class="sec" data-sec="plan" open><summary>Plan <span class="mute" id="secCount-plan"></span></summary>
+      <div id="plSum"></div>
+      <div class="row" style="margin-top:8px"><button class="b sm" id="plLockAll">Lock in this plan</button><button class="b sm" id="plUnlock">Unlock all</button><span class="mute" id="plLockN"></span></div>
+      <p class="mute">Use the dropdown on any target to give it to someone else or leave it out. Changes are locked and saved.</p>
+      <div class="row" style="margin-top:8px"><button class="b on" id="plCopy">Copy all orders</button><button class="b" id="plOps">Add captures to Ops</button></div>
+      <label class="ck"><input type="checkbox" id="qNames"> Put the castle name before each link</label>
+      <p class="mute">Each player's orders are split into messages of at most 1,024 characters.</p>
+      <div class="warn" id="plFocus" hidden>Map shows only <b id="plFocusName"></b>'s targets. <button class="b sm" id="plFocusOff">Show everyone</button></div>
+      <textarea id="plText" hidden readonly aria-label="Orders text"></textarea>
+      <div id="plList"></div>
+      </details>
+    </section>
+    <section class="pane" id="p-ops" hidden>
+      <h2>Operations</h2>
+      <p class="mute">Set the castle you send from, the slowest unit in the attack and when it must land. Send times use the unit speeds on Setup.</p>
+      <div class="row"><button class="b" id="oCopy">Copy for chat</button><button class="b" id="oClearDone">Remove done</button><select id="oSort" style="width:auto"><option value="send">Sort by send time</option><option value="added">Sort by added</option></select></div>
+      <textarea id="oText" hidden readonly aria-label="Ops text to copy"></textarea>
+      <div id="oList"></div>
+    </section>
+    <section class="pane" id="p-setup" hidden>
+      <h2>Setup</h2>
+      <label for="sMe">You are</label>
+      <input type="search" id="sMe" list="players" placeholder="Player name">
+      <datalist id="players"></datalist>
+      <p class="mute" id="sMeInfo"></p>
+      <h3>Distance</h3>
+      <select id="sDist"><option value="hex">Hex grid, odd rows shifted</option><option value="hexeven">Hex grid, even rows shifted</option><option value="line">Straight line</option></select>
+      <p class="mute">I couldn't confirm which grid the game uses. If a distance here doesn't match the game, try the other options.</p>
+      <h3>Unit speeds (minutes per field)</h3>
+      <p class="mute">Base speeds from the unit pages on lordsandknights.enjoyed.today (Dec 2026), before library bonuses (Map of area, Compass +5% each) and events. If your saved setup still shows the old guesses, press "Use base speeds".</p>
+      <table><thead><tr><th>Unit</th><th>Min/field</th><th></th></tr></thead><tbody id="sUnits"></tbody></table>
+      <button class="b sm" id="sAddUnit" style="margin-top:6px">Add unit</button> <button class="b sm" id="sBaseU" style="margin-top:6px">Use base speeds</button>
+      <h3>Colours</h3>
+      <div class="row" id="sCols"></div>
+      <label class="ck"><input type="checkbox" id="sAll"> Give unmarked alliances their own colours</label>
+      <h3>World data</h3>
+      <p class="mute" id="sData"></p>
+      <label for="sFile">Load a fresh scan (raw .json or habitats .csv from the scanner)</label>
+      <input type="file" id="sFile" accept=".json,.csv,application/json,text/csv">
+      <div class="row" style="margin-top:8px"><button class="b sm" id="sReset">Go back to the built-in scan</button></div>
+      <h3>Saving</h3>
+      <p class="mute" id="sStore">Saved on this device.</p>
+      <p class="mute">Back up your marks and ops, or move them to another device:</p>
+      <div class="row"><button class="b sm" id="sExport">Copy backup</button><button class="b sm" id="sImport">Restore from text below</button></div>
+      <textarea id="sBox" placeholder="Paste a backup here, then press Restore" style="margin-top:6px"></textarea>
+    </section>
+  </aside>
+</main>
+<script src="lk-unlock.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('en-US');
+const WID=364, KEY='lk364-state';
+const TYPES={0:'Castle',2:'Fortress',4:'City'};
+const tname=t=>TYPES[t]||('Type '+t);
+const MARK={f:'Friendly',e:'Enemy',n:'Neutral',my:'My alliance'};
+const DEF={v:2,saved:0,me:'28',marks:{a:{'12':'f'},p:{}},ac:{},colors:{me:'#8e44d6',my:'#f0c419',f:'#2e9e4f',e:'#d8352a',n:'#8d9488'},colorAll:false,dist:'hex',unit:0,
+ aop:{team:[],areas:[],ex:[],capMin:8000,capMax:15000,hfMin:5000,hfMax:10000,hfPer:1,fkMin:15,fkMax:30,ftMin:40000,ftMax:60000,fhMin:20000,fhMax:40000,ct:['0','2'],lock:{},offs:{take:0,hard:0,fake:0},win:60,sunrise:'09:31',night:'01:31',bdelay:10,snap:null,unit:0,land:'',st:['e','u'],skip:[],inc:[],pm:{},cap2hf:true},
+ units:[['Spearman',11.67],['Swordsman',13.33],['Archer',8.33],['Crossbowman',10],['Armoured horseman',5],['Lancer horseman',6.67],['Handcart',13.33],['Oxcart',16.67],['Berserker',7],['Nordic archer',6.5],['Axe Rider',6]],ops:[]};
+const clone=o=>JSON.parse(JSON.stringify(o));
+function merge(d){const s=Object.assign(clone(DEF),d||{});if(d&&!(d.v>=2)&&d.colors){d.colors.me=DEF.colors.me;d.colors.f=DEF.colors.f}s.v=2;s.marks=Object.assign({a:{},p:{}},s.marks||{});s.marks.a=s.marks.a||{};s.marks.p=s.marks.p||{};s.colors=Object.assign(clone(DEF.colors),s.colors||{});if(!Array.isArray(s.units)||!s.units.length)s.units=clone(DEF.units);if(!Array.isArray(s.ops))s.ops=[];s.ac=s.ac||{};s.aop=Object.assign(clone(DEF.aop),s.aop||{});for(const k of['team','areas','ex','st','skip','inc','ct'])if(!Array.isArray(s.aop[k]))s.aop[k]=clone(DEF.aop[k]);if(!s.aop.pm||typeof s.aop.pm!=='object')s.aop.pm={};for(const id of s.aop.skip)s.aop.pm[id]='skip';for(const id of s.aop.inc)s.aop.pm[id]='take';s.aop.skip=[];s.aop.inc=[];s.oplist=Array.isArray(s.oplist)&&s.oplist.length?s.oplist:[{id:'op1',name:'Op 1',aop:s.aop}];s.oplist.forEach(o=>o.aop=fixAop(o.aop));
+  const cur=s.oplist.find(o=>o.id===s.opcur)||s.oplist[0];s.opcur=cur.id;s.aop=cur.aop;s.rosters=Array.isArray(s.rosters)?s.rosters:[];return s}
+function fixAop(a){a=Object.assign(clone(DEF.aop),a||{});for(const k of['team','areas','ex','st','skip','inc','ct'])if(!Array.isArray(a[k]))a[k]=clone(DEF.aop[k]);if(!a.pm||typeof a.pm!=='object')a.pm={};for(const id of a.skip)a.pm[id]='skip';for(const id of a.inc)a.pm[id]='take';a.skip=[];a.inc=[];
+  if(!a.lock||typeof a.lock!=='object')a.lock={};a.offs=Object.assign({take:0,hard:0,fake:0},a.offs||{});if(!a.night)a.night='01:31';if(a.bdelay==null)a.bdelay=10;return a}
+let S=merge(null);
+try{const l=localStorage.getItem(KEY);if(l)S=merge(JSON.parse(l))}catch(e){}
+
+let W=null, mine=[], sel=null, hover=null, results=[], hiOwner=null, mode='sel', meas=[];
+const brush={on:'a',m:'f'}; const undo=[];
+
+/* ---------- data ---------- */
+function ingest(raw,src){
+  if(!raw||!Array.isArray(raw.Habitat)||!raw.Habitat.length) throw Error('No castles found in that file.');
+  const P=new Map(),A=new Map(),HE=new Map(),XY=new Map(),H=[];
+  for(const a of raw.Alliance||[]) A.set(String(a.id),{id:String(a.id),name:a.name||('Alliance '+a.id),points:+a.points||0,rank:+a.rank||0,n:0,pc:0});
+  for(const p of raw.Player||[]) P.set(String(p.id),{id:String(p.id),nick:p.nick||('Player '+p.id),points:+p.points||0,rank:+p.rank||0,a:p.alliance!=null&&p.alliance!==''?String(p.alliance):null,vac:!!p.isOnVacation,prot:p.attackProtectionEndDate||null,n:0});
+  for(const h of raw.PlayerHero||[]) if(h.habitat!=null) HE.set(String(h.habitat),{id:String(h.heroIdentifier||'Hero').replace(/^Hero/,''),lvl:h.level});
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const r of raw.Habitat){
+    const x=+r.mapX,y=+r.mapY; if(!Number.isFinite(x)||!Number.isFinite(y)) continue;
+    const o=r.player!=null&&r.player!==''?String(r.player):null; const pl=o?P.get(o):null;
+    const h={id:String(r.id),n:r.name||'',x,y,p:+r.points||0,t:+r.publicHabitatType||0,o,a:pl?pl.a:null};
+    H.push(h); XY.set(x+','+y,h); if(pl) pl.n++; if(h.a&&A.has(h.a)) A.get(h.a).n++;
+    x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+  }
+  for(const p of P.values()) if(p.a&&A.has(p.a)) A.get(p.a).pc++;
+  W={H,P,A,HE,XY,b:{x0,x1,y0,y1},scan:raw.scanStarted||raw.serverTime||null,world:raw.world||WID,src};
+  calcMine();
+}
+function csvRows(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}if(f!==''||row.length){row.push(f);rows.push(row)}return rows}
+function fromCSV(text,fname){
+  const rows=csvRows(text.replace(/^\ufeff/,''));const hd=rows.shift()||[];const ix={};hd.forEach((h,i)=>ix[h.trim()]=i);
+  if(!('habitat_id' in ix)) throw Error('That CSV is not a habitats export (no habitat_id column).');
+  const H=[],P={},A={},HE=[];
+  for(const r of rows){if(r.length<5)continue;const g=k=>ix[k]==null?'':(r[ix[k]]??'');
+    const h={id:g('habitat_id'),name:g('habitat_name'),mapX:+g('x'),mapY:+g('y'),points:+g('points'),publicHabitatType:+g('type_code')};
+    const o=g('owner_id'),a=g('alliance_id');
+    if(o){h.player=o;P[o]=P[o]||{id:o,nick:g('owner_nick'),points:+g('owner_points'),rank:+g('owner_rank'),isOnVacation:g('owner_on_vacation')==='true',attackProtectionEndDate:g('owner_attack_protection_until')||null,alliance:a||null}}
+    if(a)A[a]=A[a]||{id:a,name:g('alliance_name'),points:+g('alliance_points'),rank:+g('alliance_rank')};
+    const he=/^(\S+) L(\d+)/.exec(g('hero_here'));if(he)HE.push({habitat:h.id,heroIdentifier:he[1],level:+he[2]});
+    H.push(h)}
+  const m=/(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)/.exec(fname||'');
+  return {world:WID,scanStarted:m?`${m[1]}T${m[2]}:${m[3]}:${m[4]}Z`:null,Habitat:H,Player:Object.values(P),Alliance:Object.values(A),PlayerHero:HE};
+}
+function calcMine(){mine=W?W.H.filter(h=>h.o&&h.o===String(S.me)):[]}
+const P_=id=>W&&id?W.P.get(id):null, A_=id=>W&&id?W.A.get(id):null;
+const pname=id=>P_(id)?.nick||(id?'Player '+id:'');
+const aname=id=>A_(id)?.name||(id?'Alliance '+id:'');
+const hname=h=>h.n||(h.o?'(unnamed)':'Free castle');
+const prot=p=>p&&p.prot&&new Date(p.prot)>new Date();
+function status(h){if(!h.o)return'free';if(h.o===String(S.me))return'me';const pm=S.marks.p[h.o];if(pm)return pm;const me=P_(String(S.me));if(me&&me.a&&h.a===me.a)return'my';const am=h.a&&S.marks.a[h.a];return am||'u'}
+function hue(id){let x=0;for(const c of String(id))x=(x*31+c.charCodeAt(0))>>>0;return`hsl(${x%360} 55% 55%)`}
+let CV={};
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+function readVars(){for(const k of['ground','grid','free','un','ink','panel']){probe.style.color='var(--'+k+')';CV[k]=getComputedStyle(probe).color||'#888'}
+  const r=document.documentElement.style;r.setProperty('--cf',S.colors.f);r.setProperty('--ce',S.colors.e);r.setProperty('--cn',S.colors.n)}
+function color(h){const s=status(h);if(s==='free')return CV.free;if(s==='me')return S.colors.me;if(S.marks.p[h.o]||s==='my')return S.colors[s];if(h.a&&S.ac[h.a])return S.ac[h.a];if(s!=='u')return S.colors[s];return S.colorAll&&h.a?hue(h.a):CV.un}
+
+/* ---------- distance ---------- */
+function axq(h){return S.dist==='hexeven'?h.x-(h.y+(h.y&1))/2:h.x-(h.y-(h.y&1))/2}
+function dist(a,b){if(S.dist==='line')return Math.hypot(a.x-b.x,a.y-b.y);const dq=axq(b)-axq(a),dr=b.y-a.y;return(Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2}
+const dstr=d=>S.dist==='line'?d.toFixed(1):String(Math.round(d));
+function dur(min){let s=Math.round(min*60);const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(d?d+'d ':'')+h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')}
+const spd=i=>+(S.units[i]||S.units[0])[1]||10;
+function nearestMine(h,n=1){return mine.filter(m=>m!==h).map(m=>[m,dist(m,h)]).sort((a,b)=>a[1]-b[1]).slice(0,n)}
+const tfmt=d=>d.toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+
+/* ---------- saving ---------- */
+let db=null,dbRef=null,dbReady=false,saveT=null,storeMsg='Saved on this device. Connecting to your account…';
+function setStore(m){if(m)storeMsg=m;const e=$('#sStore');if(e)e.textContent=storeMsg}
+function save(){S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,700)}
+async function push(){if(!dbRef||!dbReady)return;try{await dbRef.set(clone(S));setStore('Saved to your Claude account, so it follows you to other devices.')}catch(e){setStore('Saved on this device only (account save failed).')}}
+(async()=>{try{
+  if(!window.claude||!claude.use){setStore('Saved on this device only.');return}
+  db=await claude.use('db');const user=await claude.use('user');
+  if(!db||!user){setStore('Saved on this device only (sign in to save to your account).');return}
+  const uid=await user.id();dbRef=db.doc('data/users/'+uid+'/state');
+  const t=setTimeout(()=>setStore('Saved on this device. Your account copy has not answered yet.'),10000);
+  dbRef.onSnapshot(snap=>{
+    if(snap.metadata&&snap.metadata.fromCache&&!snap.exists)return;
+    clearTimeout(t);
+    if(snap.exists){const d=snap.data();if((d.saved||0)>(S.saved||0)){S=merge(clone(d));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}calcMine();readVars();renderAll()}}
+    if(!(snap.metadata&&snap.metadata.fromCache)&&!dbReady){dbReady=true;setStore('Saved to your Claude account, so it follows you to other devices.');if(!snap.exists||(snap.data().saved||0)<(S.saved||0))push()}
+  },()=>{clearTimeout(t);setStore('Saved on this device only.')});
+}catch(e){setStore('Saved on this device only.')}})();
+
+/* scan storage on this device */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('lk364',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kv(k,v){const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction('kv',v===undefined?'readonly':'readwrite');const st=tx.objectStore('kv');const q=v===undefined?st.get(k):v===null?st.delete(k):st.put(v,k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+
+/* ---------- map ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d'),wrap=$('#mapwrap');
+const V={s:5,cx:0,cy:0};let cw=0,ch=0,raf=0;
+const rowH=()=>S.dist==='line'?1:.866;
+const shift=y=>S.dist==='hex'?(y&1?.5:0):S.dist==='hexeven'?(y&1?0:.5):0;
+const rx=h=>h.x+shift(h.y), ry=h=>h.y*rowH();
+const sx=h=>(rx(h)-V.cx)*V.s+cw/2, sy=h=>(ry(h)-V.cy)*V.s+ch/2;
+function fit(list){const L=list&&list.length?list:W.H;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const h of L){a=Math.min(a,rx(h));b=Math.max(b,rx(h));c=Math.min(c,ry(h));d=Math.max(d,ry(h))}
+  V.cx=(a+b)/2;V.cy=(c+d)/2;V.s=Math.max(1.5,Math.min(40,Math.min(cw/(b-a+6),ch/(d-c+6))));draw()}
+function center(h,z){V.cx=rx(h);V.cy=ry(h);if(z)V.s=Math.max(V.s,z);draw()}
+function resize(){const r=wrap.getBoundingClientRect(),dp=devicePixelRatio||1;cw=r.width;ch=r.height;cv.width=Math.round(cw*dp);cv.height=Math.round(ch*dp);ctx.setTransform(dp,0,0,dp,0,0);draw()}
+const ro=new ResizeObserver(resize);ro.observe(wrap);
+function draw(){if(!raf)raf=requestAnimationFrame(paint)}
+function ring(h,col,r,w,dash){if(V.s>14)r=Math.min(r,V.s*.47);ctx.beginPath();ctx.setLineDash(dash||[]);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.arc(sx(h),sy(h),r,0,7);ctx.stroke();ctx.setLineDash([])}
+function paint(){raf=0;ctx.fillStyle=CV.ground;ctx.fillRect(0,0,cw,ch);if(!W)return;const s=V.s;
+  if(s>=7){ctx.strokeStyle=CV.grid;ctx.lineWidth=1;ctx.fillStyle=CV.un;ctx.font='11px "Source Sans 3",sans-serif';const step=s>=20?5:10;
+    const xa=Math.floor((V.cx-cw/2/s)/step)*step,xb=V.cx+cw/2/s;for(let x=xa;x<=xb;x+=step){const X=(x-V.cx)*s+cw/2;ctx.beginPath();ctx.moveTo(X,0);ctx.lineTo(X,ch);ctx.stroke();ctx.fillText(x,X+2,ch-30)}
+    const rh=rowH(),ya=Math.floor((V.cy/rh-ch/2/s/rh)/step)*step,yb=(V.cy+ch/2/s)/rh;for(let y=ya;y<=yb;y+=step){const Y=(y*rh-V.cy)*s+ch/2;ctx.beginPath();ctx.moveTo(0,Y);ctx.lineTo(cw,Y);ctx.stroke();ctx.fillText(y,4,Y-2)}}
+  const rh=rowH();
+  for(const a of S.aop.areas){const c=AK[a.k][1];const[X0,Y0,X1,Y1]=arect(a);if(mode==='area'){ctx.fillStyle=c;for(const[hx,hy]of[[X0,Y0],[X1,Y0],[X0,Y1],[X1,Y1]])ctx.fillRect(hx-5,hy-5,10,10)}
+    ctx.fillStyle=c+'22';ctx.fillRect(X0,Y0,X1-X0,Y1-Y0);ctx.strokeStyle=c;ctx.lineWidth=2;ctx.strokeRect(X0,Y0,X1-X0,Y1-Y0);ctx.fillStyle=c;ctx.font='700 12px "Source Sans 3",sans-serif';ctx.fillText(AK[a.k][0],X0+4,Y0-4)}
+  if(box){ctx.setLineDash([6,4]);ctx.strokeStyle=AK[akind][1];ctx.lineWidth=2;ctx.strokeRect(box[0],box[1],box[2]-box[0],box[3]-box[1]);ctx.setLineDash([])}
+  const pad=20;
+  for(const h of W.H){const X=sx(h),Y=sy(h);if(X<-pad||Y<-pad||X>cw+pad||Y>ch+pad)continue;
+    const r=Math.max(h.o?1.3:.9,s*(h.t>=4?.62:h.t>=2?.5:h.o?.38:.3));ctx.fillStyle=color(h);
+    if(s<3){ctx.fillRect(X-r,Y-r,r*2,r*2)}else if(h.t>=2){ctx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;ctx.lineTo(X+r*Math.cos(a),Y+r*Math.sin(a))}ctx.closePath();ctx.fill();if(h.t>=4){ctx.strokeStyle=CV.ink;ctx.lineWidth=Math.max(1,s*.07);ctx.stroke()}}
+    else{ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fill()}}
+  if(s>=5)for(const h of mine)ring(h,S.colors.me,s*.62+2,Math.max(1.5,s*.08));
+  if(hiOwner)for(const h of W.H)if(h.o===hiOwner)ring(h,CV.ink,s*.6+3,1.5,[3,2]);
+  for(const h of results)ring(h,CV.ink,Math.max(4,s*.55+3),1.5);
+  for(const o of S.ops){const h=opH(o);if(!h||o.st==='done')continue;const X=sx(h),Y=sy(h),r=Math.max(6,s*.75+4);ctx.strokeStyle=S.colors.e;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.moveTo(X-r-4,Y);ctx.lineTo(X-r+4,Y);ctx.moveTo(X+r-4,Y);ctx.lineTo(X+r+4,Y);ctx.moveTo(X,Y-r-4);ctx.lineTo(X,Y-r+4);ctx.moveTo(X,Y+r-4);ctx.lineTo(X,Y+r+4);ctx.stroke();
+    const f=o.from&&W.H.find(x=>x.id===o.from);if(f&&o.st!=='done'){ctx.setLineDash([5,4]);ctx.strokeStyle=S.colors.e;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx(f),sy(f));ctx.lineTo(X,Y);ctx.stroke();ctx.setLineDash([])}}
+  const FX=focusP&&PLAN&&PLAN.team.find(x=>x.p.id===focusP);
+  if(FX){const col={take:'#c7302a',hard:'#d97a00',fake:'#138a9e'};for(const o of FX.orders){if(o.k==='fake')continue;ctx.strokeStyle=col[o.k];ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(sx(o.c),sy(o.c));ctx.lineTo(sx(o.t),sy(o.t));ctx.stroke();ctx.setLineDash([])}
+    for(const c of FX.cs)ring(c,CV.ink,Math.max(5,s*.6+2),2.5);for(const o of FX.orders)ring(o.t,col[o.k],Math.max(o.k==='fake'?5:7,s*.75+4),o.k==='fake'?2:3.5)}
+  else if(PLAN){for(const c of PLAN.caps)ring(c.t,'#c7302a',Math.max(6,s*.7+3),3);for(const t of PLAN.unCaps)ring(t,'#c7302a',Math.max(6,s*.7+3),2,[3,3]);
+    for(const t of PLAN.hardT)ring(t,'#d97a00',Math.max(6,s*.7+3),3);for(const t of PLAN.fakeT)ring(t,'#138a9e',Math.max(4,s*.55+2),2)}
+  if(sel){ring(sel,CV.ink,Math.max(7,s*.8+4),3)}
+  if(hover&&hover!==sel)ring(hover,CV.ink,Math.max(6,s*.7+3),1.5);
+  if(meas.length){ctx.strokeStyle=CV.ink;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(sx(meas[0]),sy(meas[0]));ctx.lineTo(sx(meas[1]||meas[0]),sy(meas[1]||meas[0]));ctx.stroke();for(const m of meas)ring(m,CV.ink,Math.max(7,s*.8+4),3)}
+  if(s>=34){ctx.textAlign='center';const lab=PLAN?PLAN.label:new Map();for(const h of W.H){const X=sx(h),Y=sy(h);if(X<-50||Y<0||X>cw+50||Y>ch)continue;const ar=areaOf(h),l=lab.get(h.id);
+      if(!(s>=48||ar||l))continue;if(!h.o&&s<60&&!l)continue;ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle=CV.panel;ctx.fillStyle=CV.ink;ctx.font='600 12px "Source Sans 3",sans-serif';const nm=hname(h).slice(0,Math.floor(s/6));ctx.strokeText(nm,X,Y-1);ctx.fillText(nm,X,Y-1);
+      const t2=l?l[0]:fmt(h.p)+' pts';ctx.font=(l?'700 ':'')+'11px "Source Sans 3",sans-serif';ctx.strokeText(t2,X,Y+12);ctx.fillStyle=l?l[1]:CV.ink;ctx.fillText(t2,X,Y+12)}ctx.textAlign='start'}
+}
+function pick(px,py){if(!W)return null;const wy=((py-ch/2)/V.s+V.cy)/rowH();let best=null,bd=1e9;
+  for(let y=Math.round(wy)-1;y<=Math.round(wy)+1;y++){const wx=(px-cw/2)/V.s+V.cx-shift(y);for(let x=Math.round(wx)-1;x<=Math.round(wx)+1;x++){const h=W.XY.get(x+','+y);if(!h)continue;const d=Math.hypot(sx(h)-px,sy(h)-py);if(d<bd){bd=d;best=h}}}
+  return bd<=Math.max(10,V.s*.75)?best:null}
+function zoomAt(f,px,py){const ns=Math.max(1.2,Math.min(80,V.s*f));const wx=(px-cw/2)/V.s+V.cx,wy=(py-ch/2)/V.s+V.cy;V.s=ns;V.cx=wx-(px-cw/2)/ns;V.cy=wy-(py-ch/2)/ns;draw()}
+const ptr=new Map();let drag=null,moved=false,pinch=0;
+let box=null;
+let dmode=null,dArea=null,dOrig=null,dCorner=0,pmid=null;
+function arect(a){const rh=rowH();return[(a.x0-.5-V.cx)*V.s+cw/2,((a.y0-.5)*rh-V.cy)*V.s+ch/2,(a.x1+1-V.cx)*V.s+cw/2,((a.y1+.5)*rh-V.cy)*V.s+ch/2]}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);moved=false;box=null;
+  if(ptr.size===1){const px=e.offsetX,py=e.offsetY;drag=[px,py,V.cx,V.cy];dmode='pan';
+    const drawing=(mode==='area'&&akind!=='erase')||(e.shiftKey&&mode!=='paint');
+    if(e.button===0&&drawing){dmode='box';if(mode==='area'){for(let i=S.aop.areas.length-1;i>=0;i--){const a=S.aop.areas[i],[X0,Y0,X1,Y1]=arect(a);
+      const cs=[[X0,Y0],[X1,Y0],[X0,Y1],[X1,Y1]];const ci=cs.findIndex(([hx,hy])=>Math.abs(px-hx)<=12&&Math.abs(py-hy)<=12);
+      if(ci>=0){dmode='resize';dArea=a;dCorner=ci;break}if(px>X0&&px<X1&&py>Y0&&py<Y1){dmode='move';dArea=a;dOrig={...a};break}}}}}
+  else{const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);pmid=[(a[0]+b[0])/2,(a[1]+b[1])/2];box=null;dmode='pan'}});
+cv.addEventListener('pointermove',e=>{const px=e.offsetX,py=e.offsetY;
+  if(ptr.has(e.pointerId)){ptr.set(e.pointerId,[px,py]);
+    if(ptr.size===2){const[a,b]=[...ptr.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(pmid){V.cx-=(m[0]-pmid[0])/V.s;V.cy-=(m[1]-pmid[1])/V.s}pmid=m;if(pinch)zoomAt(d/pinch,m[0],m[1]);pinch=d;moved=true;draw();return}
+    if(drag&&(moved||Math.hypot(px-drag[0],py-drag[1])>4)){moved=true;tipHide();
+      if(dmode==='box'){box=[drag[0],drag[1],px,py];draw();return}
+      if(dmode==='move'){const dx=Math.round((px-drag[0])/V.s),dy=Math.round((py-drag[1])/(V.s*rowH()));Object.assign(dArea,{x0:dOrig.x0+dx,x1:dOrig.x1+dx,y0:dOrig.y0+dy,y1:dOrig.y1+dy});draw();return}
+      if(dmode==='resize'){const[wx,wy]=s2w(px,py);if(dCorner%2)dArea.x1=Math.round(wx);else dArea.x0=Math.round(wx);if(dCorner>1)dArea.y1=Math.round(wy);else dArea.y0=Math.round(wy);draw();return}
+      V.cx=drag[2]-(px-drag[0])/V.s;V.cy=drag[3]-(py-drag[1])/V.s;draw();return}}
+  const h=pick(px,py);if(h!==hover){hover=h;draw()}h?tipShow(h,px,py):tipHide();
+  const wy=Math.round(((py-ch/2)/V.s+V.cy)/rowH());$('#coord').textContent=Math.round((px-cw/2)/V.s+V.cx-shift(wy))+', '+wy});
+function up(e){const was=ptr.has(e.pointerId);ptr.delete(e.pointerId);if(ptr.size<2){pinch=0;pmid=null}
+  if(ptr.size===0){if(box){commitBox();box=null}else if((dmode==='move'||dmode==='resize')&&moved){const a=dArea;if(a.x0>a.x1)[a.x0,a.x1]=[a.x1,a.x0];if(a.y0>a.y1)[a.y0,a.y1]=[a.y1,a.y0];save();replan();draw();renderArea()}
+    else if(was&&!moved)clickAt(e.offsetX,e.offsetY);drag=null;dmode=null;dArea=null}}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);drag=null});
+cv.addEventListener('pointerleave',()=>{if(!ptr.size){hover=null;tipHide();draw()}});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0018),e.offsetX,e.offsetY)},{passive:false});
+function tipShow(h,px,py){const t=$('#tip'),s=status(h),p=P_(h.o);
+  t.innerHTML=`<b>${esc(hname(h))}</b>${h.x}, ${h.y} · ${tname(h.t)} · ${fmt(h.p)} pts<br>${h.o?esc(pname(h.o))+(h.a?' · '+esc(aname(h.a)):''):'Free, no owner'}${s!=='free'&&s!=='u'?'<br><b>'+(s==='me'?'Yours':MARK[s])+'</b>':''}${p&&(p.vac||prot(p))?'<br>'+(p.vac?'On vacation ':'')+(prot(p)?'Attack protection':''):''}`;
+  t.style.display='block';const w=t.offsetWidth,hh=t.offsetHeight;t.style.left=Math.min(px+14,cw-w-6)+'px';t.style.top=(py+14+hh>ch?py-hh-10:py+14)+'px'}
+function tipHide(){$('#tip').style.display='none'}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2200)}
+
+const s2w=(px,py)=>[(px-cw/2)/V.s+V.cx,((py-ch/2)/V.s+V.cy)/rowH()];
+let akind='take';const AK={take:['Take','#c7302a'],hard:['Hard fake','#d97a00'],fake:['Fake','#138a9e']};
+function commitBox(){const[a,b]=s2w(box[0],box[1]),[c,d]=s2w(box[2],box[3]);const ar={id:Date.now().toString(36),k:akind,x0:Math.round(Math.min(a,c)),x1:Math.round(Math.max(a,c)),y0:Math.round(Math.min(b,d)),y1:Math.round(Math.max(b,d))};
+  S.aop.areas.push(ar);save();replan();draw();renderArea();const n=inArea(ar).length;toast(AK[ar.k][0]+' area: '+n+' castles');}
+const inBox=(h,a)=>h.x>=a.x0&&h.x<=a.x1&&h.y>=a.y0&&h.y<=a.y1;
+const inArea=a=>W?W.H.filter(h=>inBox(h,a)):[];
+const areaOf=h=>S.aop.areas.find(a=>inBox(h,a));
+function clickAt(px,py){const h=pick(px,py);
+  if(mode==='area'&&akind==='erase'){const[wx,wy]=s2w(px,py);const i=S.aop.areas.findLastIndex(a=>wx>=a.x0-.5&&wx<=a.x1+.5&&wy>=a.y0-.5&&wy<=a.y1+.5);if(i>=0){S.aop.areas.splice(i,1);save();replan();draw();renderArea();toast('Area removed')}return}
+  if(mode==='paint'){if(!h)return;if(!h.o){toast('Free castles have no owner to mark');return}
+    const useA=brush.on==='a'&&h.a;setMark(useA?'a':'p',useA?h.a:h.o,brush.m);toast((useA?aname(h.a):pname(h.o))+': '+(brush.m==='x'?'mark cleared':MARK[brush.m]));return}
+  if(mode==='meas'){if(!h)return;if(meas.length>=2)meas=[];meas.push(h);showMeas();draw();return}
+  sel=h;hiOwner=null;draw();renderCastle();if(h)tab('castle')}
+function showMeas(){const e=$('#meas');if(!meas.length){e.style.display='none';return}e.style.display='block';
+  if(meas.length<2){e.innerHTML=`From <b>${esc(hname(meas[0]))}</b> (${meas[0].x}, ${meas[0].y}). Click a second castle.`;return}
+  const d=dist(meas[0],meas[1]);e.innerHTML=`<b>${esc(hname(meas[0]))}</b> → <b>${esc(hname(meas[1]))}</b><div class="big">${dstr(d)} fields</div><div class="times">${S.units.map(u=>`<span>${esc(u[0])}</span><b>${dur(d*u[1])}</b>`).join('')}</div>`}
+
+/* ---------- marks ---------- */
+function setMark(kind,id,m){undo.push(clone(S.marks));if(undo.length>50)undo.shift();$('#undo').disabled=false;if(m==='x'||!m)delete S.marks[kind][id];else S.marks[kind][id]=m;save();replan();draw();renderPaint();renderCastle();if(curTab==='find')runFind();if(curTab==='area')renderArea()}
+$('#undo').onclick=()=>{if(!undo.length)return;S.marks=undo.pop();$('#undo').disabled=!undo.length;save();draw();renderPaint();renderCastle()};
+const seg=(kind,id,cur)=>`<span class="seg" data-k="${kind}" data-id="${esc(id)}">${['f','e','n','x'].map(m=>`<button data-m="${m}" class="${(cur||'x')===m?'on':''}" title="${m==='x'?'No mark':MARK[m]}" aria-label="${m==='x'?'No mark':MARK[m]}">${m==='x'?'–':m.toUpperCase()}</button>`).join('')}</span>`;
+document.addEventListener('click',e=>{const b=e.target.closest('.seg[data-k] button');if(!b)return;const g=b.parentElement;setMark(g.dataset.k,g.dataset.id,b.dataset.m)});
+
+/* ---------- tabs ---------- */
+let curTab='castle';
+function tab(t){curTab=t;$$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.pane').forEach(p=>p.hidden=p.id!=='p-'+t);
+  if(t==='paint')renderPaint();if(t==='find')runFind();if(t==='ops')renderOps();if(t==='area')renderArea();if(t==='setup')renderSetup()}
+$$('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+
+/* ---------- castle pane ---------- */
+function linkRow(label,url){return`<dt>${label}</dt><dd><a href="${esc(url)}">${esc(url)}</a> <button class="b sm cp" data-t="${esc(url)}">Copy</button></dd>`}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast('Copy blocked. Select the text and copy it yourself.')}}
+document.addEventListener('click',e=>{const b=e.target.closest('.cp');if(b)copy(b.dataset.t)});
+function renderCastle(){const el=$('#p-castle');const h=sel;
+  if(!h){el.innerHTML='<h2>No castle selected</h2><p class="mute">Click a castle on the map, or use Find to search.</p>'+(mine.length?`<h3>Your castles (${mine.length})</h3><ul class="list">${mine.slice().sort((a,b)=>b.p-a.p).map(m=>`<li class="res" data-h="${esc(m.id)}"><span class="dot" style="background:${S.colors.me}"></span><span class="nm"><b>${esc(hname(m))}</b><small>${m.x}, ${m.y} · ${tname(m.t)} · ${fmt(m.p)} pts</small></span></li>`).join('')}</ul>`:'');return}
+  const p=P_(h.o),a=A_(h.a),s=status(h),hero=W.HE.get(h.id),w=W.world;
+  const near=nearestMine(h,3);const u=S.unit;
+  el.innerHTML=`<h2>${esc(hname(h))}</h2>
+  <div class="row"><span class="dot" style="background:${color(h)}"></span><b>${s==='free'?'Free castle':s==='me'?'Yours':s==='u'?'Not marked':MARK[s]}</b><span class="mute">· ${tname(h.t)} · ${fmt(h.p)} pts · ${h.x}, ${h.y}</span></div>
+  <dl>
+   <dt>Owner</dt><dd>${h.o?`${esc(pname(h.o))}${p?` <span class="mute">· rank ${p.rank} · ${fmt(p.points)} pts · ${p.n} castles</span>`:''}`:'None (free)'}</dd>
+   ${h.o?`<dt>Alliance</dt><dd>${h.a?`${esc(aname(h.a))}${a?` <span class="mute">· rank ${a.rank} · ${fmt(a.points)} pts</span>`:''}`:'None'}</dd>`:''}
+   ${p&&(p.vac||prot(p))?`<dt>Status</dt><dd>${p.vac?'On vacation. ':''}${prot(p)?'Attack protection until '+esc(new Date(p.prot).toLocaleString()):''}</dd>`:''}
+   ${hero?`<dt>Hero here</dt><dd>${esc(hero.id)}, level ${esc(hero.lvl)}</dd>`:''}
+   ${linkRow('Castle',`l+k://coordinates?${h.x},${h.y}&${w}`)}
+   ${linkRow('Habitat',`l+k://habitat?${h.id}&${w}`)}
+   ${h.o?linkRow('Player',`l+k://player?${h.o}&${w}`):''}
+   ${h.a?linkRow('Alliance',`l+k://alliance?${h.a}&${w}`):''}
+  </dl>
+  ${areaOf(h)&&h.o?`<div class="warn">In a ${esc(AK[areaOf(h).k][0].toLowerCase())} area${(()=>{const o=PLAN&&[...PLAN.caps,...PLAN.hards].find(o=>o.t===h);return o?': '+(o.k==='take'?'captured by ':'hard faked by ')+esc(o.x.p.nick)+(o.lock?' (locked)':''):''})()}.<br><label style="display:inline">Who hits it: </label>${lockSel(h)}</div>`:''}
+  <div class="row"><button class="b on" id="cOp">Add to ops</button><button class="b" id="cMeas">Measure from here</button>${h.o?'<button class="b" id="cHi">Show all their castles</button>':''}</div>
+  ${h.o?`<h3>Mark ${esc(pname(h.o))}</h3>${seg('p',h.o,S.marks.p[h.o])}`:''}
+  ${h.a?`<h3>Mark ${esc(aname(h.a))}</h3>${seg('a',h.a,S.marks.a[h.a])}`:''}
+  ${near.length?`<h3>From your nearest castles</h3><table><thead><tr><th>Castle</th><th>Fields</th><th>${esc(S.units[u]?.[0]||'')}</th></tr></thead><tbody>${near.map(([m,d])=>`<tr class="res" data-h="${esc(m.id)}"><td>${esc(hname(m))}</td><td>${dstr(d)}</td><td>${dur(d*spd(u))}</td></tr>`).join('')}</tbody></table>
+  <label for="cUnit">Unit for times</label><select id="cUnit">${S.units.map((x,i)=>`<option value="${i}" ${i==u?'selected':''}>${esc(x[0])}</option>`).join('')}</select>`:''}`;
+  $('#cOp').onclick=()=>addOp(h);$('#cMeas').onclick=()=>{setMode('meas');meas=[h];showMeas();draw()};
+  if($('#cHi'))$('#cHi').onclick=()=>{hiOwner=h.o;const L=W.H.filter(x=>x.o===h.o);fit(L.length>1?L:[h]);toast(L.length+' castles of '+pname(h.o))};
+  if($('#cUnit'))$('#cUnit').onchange=e=>{S.unit=+e.target.value;save();renderCastle()};
+}
+document.addEventListener('click',e=>{const r=e.target.closest('.res[data-h]');if(!r||e.target.closest('button'))return;const h=W.H.find(x=>x.id===r.dataset.h);if(h){sel=h;center(h,Math.max(V.s,10));renderCastle();if(curTab!=='castle'&&curTab!=='find')tab('castle')}});
+
+/* ---------- paint pane ---------- */
+function renderPaint(){if(!W)return;const cnt={me:0,my:0,f:0,e:0,n:0,u:0,free:0};for(const h of W.H)cnt[status(h)]++;
+  $('#paintSum').innerHTML=[['me','Yours',S.colors.me],['my','My alliance',S.colors.my],['f','Friendly',S.colors.f],['e','Enemy',S.colors.e],['n','Neutral',S.colors.n],['u','Unmarked',CV.un],['free','Free',CV.free]].map(([k,l,c])=>`<span class="row" style="gap:5px;margin-right:10px"><span class="dot" style="background:${c}"></span>${l} <b>${fmt(cnt[k])}</b></span>`).join('');
+  const q=$('#aq').value.trim().toLowerCase();
+  $('#aList').innerHTML=[...W.A.values()].filter(a=>!q||a.name.toLowerCase().includes(q)).sort((a,b)=>b.points-a.points).map(a=>`<li><input type="color" class="ac" data-id="${esc(a.id)}" value="${S.ac[a.id]||(S.marks.a[a.id]?S.colors[S.marks.a[a.id]]:'#888888')}" title="Own colour" aria-label="Colour for ${esc(a.name)}"><span class="nm"><b>${esc(a.name)}</b><small>#${a.rank} · ${fmt(a.points)} pts · ${a.pc} players · ${a.n} castles${S.ac[a.id]?' · <a href="#" class="acx" data-id="'+esc(a.id)+'">reset colour</a>':''}</small></span>${seg('a',a.id,S.marks.a[a.id])}</li>`).join('')||'<li class="mute">No match</li>';
+  renderPlayers()}
+function renderPlayers(){const q=$('#pq').value.trim().toLowerCase();let L=[...W.P.values()].filter(p=>p.n>0||S.marks.p[p.id]);
+  L=q?L.filter(p=>p.nick.toLowerCase().includes(q)):L.filter(p=>S.marks.p[p.id]).concat(L.filter(p=>!S.marks.p[p.id]).sort((a,b)=>a.rank-b.rank).slice(0,25));
+  $('#pList').innerHTML=L.slice(0,80).map(p=>`<li><span class="dot" style="background:${p.id===String(S.me)?S.colors.me:S.marks.p[p.id]?S.colors[S.marks.p[p.id]]:p.a&&p.a===P_(String(S.me))?.a?S.colors.my:S.marks.p[p.id]?S.colors[S.marks.p[p.id]]:p.a&&S.marks.a[p.a]?S.colors[S.marks.a[p.a]]:CV.un}"></span><span class="nm"><b>${esc(p.nick)}</b><small>#${p.rank} · ${fmt(p.points)} pts · ${p.n} castles${p.a?' · '+esc(aname(p.a)):''}</small></span>${seg('p',p.id,S.marks.p[p.id])}</li>`).join('')||'<li class="mute">No match</li>'}
+$('#aq').oninput=renderPaint;$('#pq').oninput=renderPlayers;
+document.addEventListener('change',e=>{if(e.target.matches('.ac')){S.ac[e.target.dataset.id]=e.target.value;save();draw();renderPaint()}});
+document.addEventListener('click',e=>{const x=e.target.closest('.acx');if(x){e.preventDefault();delete S.ac[x.dataset.id];save();draw();renderPaint()}});
+
+/* ---------- find ---------- */
+const FS=[['e','Enemy',1],['u','Unmarked',1],['free','Free',1],['n','Neutral',0],['f','Friendly',0],['my','My alliance',0]];
+$('#fSt').innerHTML=FS.map(([k,l,on])=>`<label class="ck"><input type="checkbox" value="${k}" ${on?'checked':''}> ${l}</label>`).join('');
+$('#fTy').innerHTML=[[0,'Castle'],[2,'Fortress'],[4,'City']].map(([k,l])=>`<label class="ck"><input type="checkbox" value="${k}" checked> ${l}</label>`).join('');
+function runFind(){if(!W)return;const st=new Set($$('#fSt input:checked').map(i=>i.value)),ty=new Set($$('#fTy input:checked').map(i=>+i.value));
+  const mn=+$('#fMin').value||0,mx=$('#fMax').value===''?Infinity:+$('#fMax').value,from=$('#fFrom').value,rad=+$('#fRad').value||9999,al=$('#fAl').value,nq=$('#fName').value.trim().toLowerCase(),hp=$('#fProt').checked;
+  const O=from==='mine'?mine:from==='sel'&&sel?[sel]:[];
+  if(from==='mine'&&!mine.length){$('#fCount').textContent='Set who you are on Setup to search near your castles.';}
+  const out=[];for(const h of W.H){const s=status(h);if(s==='me'||!st.has(s))continue;const tt=h.t>=4?4:h.t>=2?2:0;if(!ty.has(tt))continue;if(h.p<mn||h.p>mx)continue;
+    if(al&&(al==='none'?h.a:h.a!==al))continue;if(nq&&!(hname(h).toLowerCase().includes(nq)||pname(h.o).toLowerCase().includes(nq)))continue;
+    if(hp&&h.o){const p=P_(h.o);if(p&&(p.vac||prot(p)))continue}
+    let d=null,via=null;if(O.length){d=1e9;for(const o of O){const x=dist(o,h);if(x<d){d=x;via=o}}if(d>rad)continue}out.push([h,d,via])}
+  out.sort((a,b)=>a[1]!=null?a[1]-b[1]:b[0].p-a[0].p);results=out.map(x=>x[0]);draw();
+  if(!(from==='mine'&&!mine.length))$('#fCount').textContent=`${fmt(out.length)} castles match${out.length>150?', showing the nearest 150':''}.`;
+  $('#fList').innerHTML=out.slice(0,150).map(([h,d,via])=>`<li class="res" data-h="${esc(h.id)}"><span class="dot" style="background:${color(h)}"></span><span class="nm"><b>${esc(hname(h))}</b><small>${h.x}, ${h.y} · ${tname(h.t)} · ${fmt(h.p)} pts · ${h.o?esc(pname(h.o))+(h.a?' · '+esc(aname(h.a)):''):'free'}${d!=null?` · <b>${dstr(d)}</b> fields, ${dur(d*spd(S.unit))} from ${esc(hname(via))}`:''}</small></span><button class="b sm fo" data-h="${esc(h.id)}" aria-label="Add to ops">+ Op</button></li>`).join('');
+  findOut=out}
+let findOut=[];
+['#fSt','#fTy','#fMin','#fMax','#fFrom','#fRad','#fAl','#fName','#fProt'].forEach(s=>{$(s).addEventListener('input',runFind);$(s).addEventListener('change',runFind)});
+$('#fClear').onclick=()=>{results=[];draw()};
+$('#fAdd').onclick=()=>{const L=findOut.slice(0,20);let n=0;for(const[h]of L)if(addOp(h,true))n++;toast(n+' targets added to ops');renderOps()};
+document.addEventListener('click',e=>{const b=e.target.closest('.fo');if(b){const h=W.H.find(x=>x.id===b.dataset.h);if(h)addOp(h)}});
+function fillAl(){$('#fAl').innerHTML='<option value="">Any alliance</option><option value="none">No alliance</option>'+[...W.A.values()].sort((a,b)=>b.points-a.points).map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}
+
+/* ---------- ops ---------- */
+const opH=o=>W&&(W.H.find(h=>h.id===o.h)||W.XY.get(o.x+','+o.y))||null;
+function addOp(h,quiet){if(S.ops.some(o=>o.h===h.id&&o.st!=='done')){if(!quiet)toast('Already in ops');return false}
+  const n=nearestMine(h,1)[0];S.ops.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),h:h.id,name:hname(h),x:h.x,y:h.y,from:n?n[0].id:'',unit:S.unit,land:'',note:'',st:'planned',at:Date.now()});
+  save();draw();if(!quiet){toast('Added '+hname(h)+' to ops');renderOps()}$('nav [data-tab=ops]').textContent='Ops ('+S.ops.filter(o=>o.st!=='done').length+')';return true}
+function opCalc(o){const h=opH(o),f=o.from&&W.H.find(x=>x.id===o.from);if(!h||!f)return null;const d=dist(f,h),m=d*spd(o.unit);const land=o.land?new Date(o.land):null;
+  return{d,m,send:land?new Date(land-m*60000):null,now:new Date(Date.now()+m*60000)}}
+function renderOps(){$('nav [data-tab=ops]').textContent='Ops ('+S.ops.filter(o=>o.st!=='done').length+')';const el=$('#oList');if(!W)return;
+  if(!S.ops.length){el.innerHTML='<p class="mute">No ops yet. Add targets from a castle\'s details or from Find.</p>';return}
+  let L=S.ops.slice();if($('#oSort').value==='send')L.sort((a,b)=>{const x=opCalc(a),y=opCalc(b);return(x?.send?.getTime()??9e15)-(y?.send?.getTime()??9e15)});
+  const myOpts=mine.slice().sort((a,b)=>hname(a).localeCompare(hname(b)));
+  el.innerHTML=L.map(o=>{const h=opH(o),c=opCalc(o);const own=h&&h.o?pname(h.o)+(h.a?' · '+aname(h.a):''):'free';
+    return`<div class="op ${o.st==='done'?'done':''}" data-op="${esc(o.id)}"><div class="top"><span class="dot" style="background:${h?color(h):CV.free};margin-top:6px"></span><span class="nm res" data-h="${esc(o.h)}" style="flex:1"><b>${esc(h?hname(h):o.name)}</b><small>${o.x}, ${o.y} · ${h?tname(h.t)+' · '+fmt(h.p)+' pts · '+esc(own):'not in current scan'}</small></span><button class="b sm od" aria-label="Remove">✕</button></div>
+    <div class="grid2"><div><label>From</label><select class="of">${myOpts.map(m=>`<option value="${esc(m.id)}" ${m.id===o.from?'selected':''}>${esc(hname(m))} (${m.x}, ${m.y})</option>`).join('')||'<option value="">Set who you are on Setup</option>'}</select></div>
+    <div><label>Slowest unit</label><select class="ou">${S.units.map((u,i)=>`<option value="${i}" ${i==o.unit?'selected':''}>${esc(u[0])}</option>`).join('')}</select></div>
+    <div><label>Land at</label><input type="datetime-local" step="1" class="ol" value="${esc(o.land)}"></div>
+    <div><label>Status</label><select class="os">${['planned','sent','done'].map(s=>`<option ${o.st===s?'selected':''}>${s}</option>`).join('')}</select></div></div>
+    <div class="times">${c?`<span>Distance</span><b>${dstr(c.d)} fields</b><span>Travel</span><b>${dur(c.m)}</b>${c.send?`<span>Send at</span><b style="color:${c.send<new Date()?S.colors.e:'inherit'}">${esc(tfmt(c.send))}${c.send<new Date()?' (passed)':''}</b>`:`<span>Sent now, lands</span><b>${esc(tfmt(c.now))}</b>`}`:'<span class="mute">Pick a castle to send from.</span>'}</div>
+    <label>Notes</label><textarea class="on_" placeholder="Troops, spy report, who joins…">${esc(o.note)}</textarea></div>`}).join('')}
+const opOf=e=>{const d=e.target.closest('[data-op]');return d&&S.ops.find(o=>o.id===d.dataset.op)};
+$('#oList').addEventListener('change',e=>{const o=opOf(e);if(!o)return;const t=e.target;
+  if(t.matches('.of'))o.from=t.value;else if(t.matches('.ou'))o.unit=+t.value;else if(t.matches('.ol'))o.land=t.value;else if(t.matches('.os'))o.st=t.value;else if(t.matches('.on_')){o.note=t.value;save();return}else return;
+  save();draw();renderOps()});
+$('#oList').addEventListener('input',e=>{if(e.target.matches('.on_')){const o=opOf(e);if(o){o.note=e.target.value;save()}}});
+$('#oList').addEventListener('click',e=>{if(e.target.closest('.od')){const o=opOf(e);S.ops=S.ops.filter(x=>x!==o);save();draw();renderOps()}});
+$('#oSort').onchange=renderOps;
+$('#oClearDone').onclick=()=>{S.ops=S.ops.filter(o=>o.st!=='done');save();draw();renderOps()};
+$('#oCopy').onclick=()=>{const t=S.ops.filter(o=>o.st!=='done').map(o=>{const h=opH(o),c=opCalc(o),f=o.from&&W.H.find(x=>x.id===o.from);
+  return`${o.name} (${o.x},${o.y}) l+k://coordinates?${o.x},${o.y}&${W.world}${h&&h.o?' · '+pname(h.o):''}${f?' · from '+hname(f):''} · ${S.units[o.unit]?.[0]||''}${c?' · travel '+dur(c.m):''}${c&&c.send?' · send '+tfmt(c.send)+' · land '+tfmt(new Date(o.land)):''}${o.note?' · '+o.note:''}`}).join('\n');
+  const ta=$('#oText');ta.hidden=false;ta.value=t||'No open ops.';copy(t)};
+
+
+/* ---------- area op ---------- */
+let PLAN=null,PLAN_OW=new Map(),focusP=null;const openA=new Set(),openP=new Set(),openS=new Set();
+function pmode(id){const m=S.aop.pm[id];if(m)return m;const p=P_(id);return p&&(p.vac||prot(p))?'skip':'take'}
+const PM={take:'Take',fake:'Fake only',skip:'Skip'};
+const pmSeg=(kind,id,cur)=>`<span class="seg pmseg" data-pk="${kind}" data-id="${esc(id)}">${Object.keys(PM).map(v=>`<button data-v="${v}" class="${cur===v?'on':''}">${PM[v]}</button>`).join('')}</span>`;
+const norm=x=>String(x||'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
+function matchP(name){const n=norm(name);if(!n||!W)return null;const L=[...W.P.values()];let p=L.find(p=>norm(p.nick)===n);if(p)return p;
+  const c=L.filter(p=>{const m=norm(p.nick);return m.length>2&&(m.includes(n)||n.includes(m))}).sort((a,b)=>b.points-a.points);if(c[0])return c[0];
+  const lev=(a,b)=>{const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]};
+  const f=L.map(p=>[p,lev(n,norm(p.nick))]).filter(x=>x[1]<=Math.max(1,Math.floor(n.length/4))).sort((a,b)=>a[1]-b[1]||b[0].points-a[0].points);return f[0]?f[0][0]:null}
+const num=v=>{v=String(v||'').trim().toLowerCase().replace(/[, ]/g,'');const k=v.endsWith('k');const x=parseFloat(v);return Number.isFinite(x)?Math.round(k?x*1000:x):0};
+const r100=x=>Math.floor(x/100)*100;
+function toggleEx(id){const i=S.aop.ex.indexOf(id);i>=0?S.aop.ex.splice(i,1):S.aop.ex.push(id);save();replan();draw();if(curTab==='area')renderArea()}
+function replan(){if(!W){PLAN=null;return}const Q=S.aop,ex=new Set(Q.ex),st=new Set(Q.st),skip=new Set(Q.skip),inc=new Set(Q.inc);
+  const blocked=h=>h.o&&pmode(h.o)==='skip',fakeOnly=h=>h.o&&pmode(h.o)==='fake';
+  const team=Q.team.map(m=>({m,p:m.pid&&P_(m.pid),ot:+m.ot||0,caps:+m.caps||0})).filter(x=>x.p);
+  for(const x of team){x.cs=W.H.filter(h=>h.o===x.p.id);x.rem=x.ot;x.nc=0;x.orders=[]}
+  const near=(x,t)=>{let b=null,bd=1e9;for(const c of x.cs){const d=dist(c,t);if(d<bd){bd=d;b=c}}return[b,bd]};
+  const take=Q.areas.filter(a=>a.k==='take'),hard=Q.areas.filter(a=>a.k==='hard'),fake=Q.areas.filter(a=>a.k==='fake');
+  const ct=new Set(Q.ct),tt=h=>String(h.t>=4?4:h.t>=2?2:0),isFt=h=>h.t>=2;
+  const capT=W.H.filter(h=>!ex.has(h.id)&&!blocked(h)&&!fakeOnly(h)&&ct.has(tt(h))&&take.some(a=>inBox(h,a))&&st.has(status(h)));
+  const hostile=h=>h.o&&!ex.has(h.id)&&!blocked(h)&&st.has(status(h));
+  const hardT=W.H.filter(h=>hostile(h)&&(hard.some(a=>inBox(h,a))||(fakeOnly(h)&&take.some(a=>inBox(h,a))))&&!capT.includes(h));
+  const fakeT=W.H.filter(h=>hostile(h)&&fake.some(a=>inBox(h,a))&&!capT.includes(h)&&!hardT.includes(h));
+  // captures: fortresses first, leaning to the players with the most OT; then castles by nearest
+  const cNeed=t=>isFt(t)?+Q.ftMin:+Q.capMin,cMax=t=>isFt(t)?+Q.ftMax:+Q.capMax,hNeed=t=>isFt(t)?+Q.fhMin:+Q.hfMin,hMax=t=>isFt(t)?+Q.fhMax:+Q.hfMax;
+  const done=new Map();let pairs;const ID=W.ID||(W.ID=new Map(W.H.map(h=>[h.id,h])));const byP=new Map(team.map(x=>[x.p.id,x]));const lockedT=new Set(),lockH=[];
+  for(const[tid,L]of Object.entries(Q.lock)){const t=ID.get(tid),x=byP.get(L.pid);if(!t||!x||!x.cs.length||ex.has(tid))continue;const[c,d]=near(x,t);
+    if(L.k==='take'){const o={k:'take',t,x,c,d,n:cNeed(t),mx:cMax(t),lock:1};x.orders.push(o);x.nc++;x.rem-=o.n;done.set(t,o)}else{const o={k:'hard',t,x,c,d,n:hNeed(t),mx:hMax(t),lock:1};x.orders.push(o);x.rem-=o.n;lockH.push(o)}lockedT.add(t)}
+  for(const forts of[true,false]){const T=capT.filter(t=>isFt(t)===forts);
+    for(;;){pairs=[];for(const t of T){if(done.has(t))continue;for(const x of team){if(x.nc>=x.caps||!x.cs.length||x.rem<cNeed(t))continue;const[c,d]=near(x,t);pairs.push([forts?d-x.rem/2000:d,t,x,c,d])}}
+      if(!pairs.length)break;pairs.sort((a,b)=>a[0]-b[0]);const[,t,x,c,d]=pairs[0];const o={k:'take',t,x,c,d,n:cNeed(t),mx:cMax(t)};x.orders.push(o);x.nc++;x.rem-=o.n;done.set(t,o)}}
+  const caps=[...done.values()],unCaps0=capT.filter(t=>!done.has(t));
+  const moved=Q.cap2hf?unCaps0.filter(t=>t.o):[];const unCaps=unCaps0.filter(t=>!moved.includes(t));for(const t of moved)hardT.push(t);
+  // hard fakes
+  const hards=[...lockH],hcount=new Map(),unHard=[];for(const o of lockH)hcount.set(o.t,(hcount.get(o.t)||0)+1);
+  for(let round=0;round<Math.max(1,+Q.hfPer||1);round++){pairs=[];for(const t of hardT)for(const x of team){if(!x.cs.length||lockedT.has(t))continue;const[c,d]=near(x,t);const my=x.orders.filter(o=>o.k==='take');const cost=(my.length?Math.min(...my.map(o=>dist(o.t,t)))+d*.15:d*.5+20)-x.rem/(isFt(t)?2000:10000);pairs.push([cost,t,x,c,d])}pairs.sort((a,b)=>a[0]-b[0]);const got=new Set();
+    for(const[cost,t,x,c,d]of pairs){if(got.has(t)||x.rem<hNeed(t)||x.orders.some(o=>o.k==='hard'&&o.t===t))continue;const o={k:'hard',t,x,c,d,n:hNeed(t),mx:hMax(t)};x.orders.push(o);x.rem-=o.n;got.add(t);hards.push(o);hcount.set(t,(hcount.get(t)||0)+1)}}
+  for(const t of hardT)if(!lockedT.has(t)&&(hcount.get(t)||0)<(+Q.hfPer||1))unHard.push(t);
+  // top up leftovers: captures to max, then hard fakes to max
+  for(const x of team){for(const k of['take','hard']){let L=x.orders.filter(o=>o.k===k&&o.n<o.mx);while(L.length&&x.rem>=100){const share=r100(x.rem/L.length);if(share<100)break;let used=0;for(const o of L){const add=Math.min(share,o.mx-o.n);if(add>0){o.n+=add;used+=add}}x.rem-=used;L=L.filter(o=>o.n<o.mx);if(!used)break}}}
+  // soft fakes: each member sends fkMin..fkMax single-troop fakes (one per castle where possible), spread evenly over the targets
+  const fakes=[];{const ft=fakeT.filter(t=>!lockedT.has(t));fakeT.length=0;fakeT.push(...ft)}if(fakeT.length&&+Q.fkMax>0){const cnt=new Map();
+    for(const x of team){if(!x.cs.length)continue;const n=Math.min(+Q.fkMax,Math.max(+Q.fkMin,x.cs.length));const nd=new Map(fakeT.map(t=>[t,near(x,t)[1]]));const used=new Map();
+      for(let k=0;k<n;k++){let t=null,bk=null;for(const c of fakeT){const key=[(cnt.get(c)||0)+(x.orders.some(o=>o.k==='fake'&&o.t===c)?1000:0),nd.get(c)];if(!bk||key[0]<bk[0]||(key[0]===bk[0]&&key[1]<bk[1])){bk=key;t=c}}
+        let c=null,bc=null;for(const h of x.cs){const key=[used.get(h)||0,dist(h,t)];if(!bc||key[0]<bc[0]||(key[0]===bc[0]&&key[1]<bc[1])){bc=key;c=h}}
+        used.set(c,(used.get(c)||0)+1);cnt.set(t,(cnt.get(t)||0)+1);const o={k:'fake',t,x,c,d:dist(c,t),n:1};x.orders.push(o);fakes.push(o)}}}
+  const label=new Map();for(const o of caps)label.set(o.t.id,[o.x.p.nick.slice(0,12)+' '+Math.round(o.n/100)/10+'k','#c7302a']);
+  for(const t of unCaps)label.set(t.id,['unassigned','#c7302a']);for(const t of moved)label.set(t.id,['cap→HF','#d97a00']);for(const o of hards){const l=label.get(o.t.id);label.set(o.t.id,[(l?l[0]+', ':'HF ')+o.x.p.nick.slice(0,10),'#d97a00'])}
+  for(const k of['take','hard','fake']){const L=k==='take'?caps:k==='hard'?hards:fakes;const T=[...new Set(L.map(o=>o.t))].sort((a,b)=>a.y-b.y||a.x-b.x);const ix=new Map(T.map((t,i)=>[t,i]));
+    for(const o of L)o.lo=(+Q.offs[k]||0)+(T.length>1?(+Q.win||0)*ix.get(o.t)/(T.length-1):0)}
+  for(const o of caps)if(o.lock)label.set(o.t.id,['🔒 '+label.get(o.t.id)[0],'#c7302a']);
+  PLAN={team,caps,unCaps,moved,hards,unHard,fakes,capT,hardT,fakeT,label,ID};
+  const ul=Q.team.filter(m=>!m.pid||!P_(m.pid)).length;PLAN.unmatched=ul}
+const landD=()=>S.aop.land?new Date(S.aop.land):null;
+function landAt(o){const l=landD();return l?new Date(l.getTime()+(o.lo||0)*1000):null}
+function sendAt(o){const m=o.d*spd(S.aop.unit),l=landAt(o);return{m,land:l,send:l?new Date(l-m*60000):null}}
+const hm=v=>{const m=/^(\d\d?):(\d\d)/.exec(v||'');return m?+m[1]*60+ +m[2]:null};
+function isNight(d){const sr=hm(S.aop.sunrise),ns=hm(S.aop.night);if(sr==null||!d)return false;const m=d.getHours()*60+d.getMinutes();if(ns==null)return m<sr;return ns<sr?(m>=ns&&m<sr):(m>=ns||m<sr)}
+const tshort=d=>d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function cdown(t){const s=Math.round((t-Date.now())/1000);if(s<-30)return`<span class="bad">${dur(-s/60)} ago</span>`;if(s<=30)return'<b class="bad">now</b>';return'in '+dur(s/60)}
+const localStr=d=>{const z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`};
+function oline(o){const w=W.world,t=o.t,{m,send}=sendAt(o);return`${o.k==='take'?'CAPTURE':o.k==='hard'?'HARD FAKE':'FAKE'} ${hname(t)} (${t.x},${t.y}) l+k://coordinates?${t.x},${t.y}&${w} · ${o.k==='fake'?'1 troop':fmt(o.n)+' troops'} · from ${hname(o.c)} (${o.c.x},${o.c.y}) · travel ${dur(m)}${send?' · send '+tfmt(send):''}`}
+const MSGMAX=1024;
+function cline(t){const l=`l+k://coordinates?${t.x},${t.y}&${W.world}`;return S.aop.names?`${hname(t)} ${l}`:l}
+function playerMsgs(x){const ord=k=>x.orders.filter(o=>o.k===k).sort((a,b)=>b.d-a.d);
+  const uniq=L=>{const m=new Map();for(const o of L)m.set(o.t,(m.get(o.t)||0)+1);return[...m].map(([t,n])=>cline(t)+(n>1?' x'+n:''))};
+  const lt=k=>{const L=x.orders.filter(o=>o.k===k).map(o=>landAt(o)).filter(Boolean);if(!L.length)return'';const a=new Date(Math.min(...L)),b=new Date(Math.max(...L));return' (land '+tshort(a)+(b-a>=1000?'–'+tshort(b):'')+')'};
+  const secs=[['Real Attacks',uniq(ord('take')),lt('take')],['Hard Attacks',uniq(ord('hard')),lt('hard')],['Fakes',uniq(ord('fake')),lt('fake')]].filter(z=>z[1].length);
+  const msgs=[];let cur='';const push=()=>{if(cur.trim())msgs.push(cur.replace(/\n+$/,''));cur=''};
+  for(const[h,L,tl]of secs){let head=h+tl+':';if(cur&&(cur+'\n'+head+'\n'+L[0]).length>MSGMAX)push();cur+=(cur?'\n':'')+head+'\n';
+    for(const l of L){if((cur+l).length>MSGMAX){push();cur=h+' (cont.):\n'}cur+=l+'\n'}}
+  push();return msgs}
+function playerText(x){const K={take:0,hard:1,fake:2};const L=x.orders.slice().sort((a,b)=>K[a.k]-K[b.k]||b.d-a.d);const l=landD();
+  return`${x.p.nick}: ${x.nc} captures, ${x.orders.filter(o=>o.k==='hard').length} hard fakes, ${x.orders.filter(o=>o.k==='fake').length} fakes${l?' · all land '+tfmt(l):''} · ${S.units[S.aop.unit]?.[0]||''} speed\n`+L.map(oline).join('\n')}
+function lockSel(t){const Q=S.aop,L=Q.lock[t.id],cur=Q.ex.includes(t.id)?'ex':L?L.k+'|'+L.pid:'';const tm=(PLAN?PLAN.team:[]);
+  return`<select class="plock" data-h="${esc(t.id)}" aria-label="Who hits this target" style="min-height:34px;padding:3px 6px;font-size:14px;width:auto;max-width:150px"><option value="">${L?'Auto':'Auto ✓'}</option>${tm.map(x=>`<option value="take|${esc(x.p.id)}" ${cur==='take|'+x.p.id?'selected':''}>🔒 Cap: ${esc(x.p.nick)}</option>`).join('')}${tm.map(x=>`<option value="hard|${esc(x.p.id)}" ${cur==='hard|'+x.p.id?'selected':''}>🔒 HF: ${esc(x.p.nick)}</option>`).join('')}<option value="ex" ${cur==='ex'?'selected':''}>Leave out</option></select>`}
+const battleAt=o=>{const l=landAt(o);return l?new Date(l.getTime()+(+S.aop.bdelay||0)*60000):null};
+function night(o){const l=battleAt(o);return l&&isNight(l)?' style="background:light-dark(#efe1f7,#2c2236)" title="Lands at night"':''}
+function setLock(id,v){const Q=S.aop;delete Q.lock[id];Q.ex=Q.ex.filter(x=>x!==id);if(v==='ex')Q.ex.push(id);else if(v){const[k,pid]=v.split('|');Q.lock[id]={k,pid}}save();replan();draw();renderArea();renderCastle()}
+function snapNow(){const P=PLAN;if(!P)return null;const t={};for(const o of[...P.caps,...P.hards,...P.fakes]){const h=o.t;if(t[h.id])continue;t[h.id]=[h.o||'',h.o?pname(h.o):'',h.p,h.a?aname(h.a):'']}return{scan:W.scan||'',t}}
+function renderScanDiff(){const Q=S.aop,el=$('#scanDiff');if(!Q.snap||Q.snap.scan===(W.scan||'')){if(PLAN&&(PLAN.caps.length||PLAN.hards.length||PLAN.fakes.length)){const sn=snapNow();if(JSON.stringify(sn)!==JSON.stringify(Q.snap)){Q.snap=sn;save()}}el.innerHTML='';return}
+  const ID=PLAN.ID,rows=[];for(const[id,[o,nick,pts,an]]of Object.entries(Q.snap.t)){const h=ID.get(id);if(!h){rows.push([id,null,'Castle is gone from the scan',1]);continue}
+    if((h.o||'')!==o){const st=status(h),ours=['me','my','f'].includes(st);rows.push([id,h,`${nick||'Free'} → ${h.o?pname(h.o):'free'}${ours?' (ours now)':''}`,ours?0:1]);continue}
+    const p=P_(h.o);if(p&&(p.vac||prot(p)))rows.push([id,h,`${pname(h.o)} is now ${p.vac?'on vacation':'under attack protection'}`,1]);else if(Math.abs(h.p-pts)>=50)rows.push([id,h,`Points ${fmt(pts)} → ${fmt(h.p)}`,0])}
+  el.innerHTML=`<div class="warn"><b>New scan since you planned this op.</b> ${rows.length?rows.length+' targets changed:':'None of your targets changed.'}<ul class="list">${rows.slice(0,60).map(([id,h,txt,bad])=>`<li ${h?`class="res" data-h="${esc(id)}"`:''}><span class="nm"><b>${h?esc(hname(h)):'Habitat '+esc(id)}</b><small class="${bad?'bad':''}">${h?h.x+', '+h.y+' · ':''}${esc(txt)}</small></span></li>`).join('')}</ul><button class="b sm" id="snapOk">Got it, plan on the new scan</button></div>`;
+  $('#snapOk').onclick=()=>{Q.snap=snapNow();save();renderArea()}}
+function renderOpBar(){$('#opSel').innerHTML=S.oplist.map(o=>`<option value="${esc(o.id)}" ${o.id===S.opcur?'selected':''}>${esc(o.name)}</option>`).join('');
+  $('#rsSel').innerHTML='<option value="">Saved rosters…</option>'+S.rosters.map((r,i)=>`<option value="${i}">${esc(r.name)} (${r.team.length})</option>`).join('')}
+function renderArea(){if(!W)return;const Q=S.aop;replan();renderOpBar();
+  $('#tList').innerHTML=Q.team.map((m,i)=>{const p=m.pid&&P_(m.pid);return`<tr data-t="${i}"><td><input type="text" list="players" class="tn" value="${esc(p?p.nick:m.name)}" aria-label="Player"><small class="${p?'mute':'bad'}">${p?p.n+' castles':'not found in scan'}</small></td><td><input type="text" class="to" value="${esc(m.ot)}" aria-label="OT" style="width:80px"></td><td><input type="number" class="tc" min="0" value="${esc(m.caps)}" aria-label="Captures" style="width:60px"></td><td><button class="b sm tx" aria-label="Remove">✕</button></td></tr>`}).join('')||'<tr><td colspan="4" class="mute">No one yet.</td></tr>';
+  $('#arList').innerHTML=Q.areas.map(a=>{const L=inArea(a);return`<li data-a="${esc(a.id)}"><button class="tag ${a.k} ak" style="border:0;cursor:pointer;min-height:28px" title="Change kind">${AK[a.k][0]} ▾</button><span class="nm"><b>${a.x0}–${a.x1}, ${a.y0}–${a.y1}</b><small>${L.length} castles, ${L.filter(h=>h.o&&!['me','my','f'].includes(status(h))).length} not friendly</small></span><button class="b sm az">Zoom in</button><button class="b sm ad" aria-label="Remove area">✕</button></li>`}).join('')||'<li class="mute">No areas yet. Switch the map to Area and drag a box.</li>';
+  ['capMin','capMax','hfMin','hfMax','ftMin','ftMax','fhMin','fhMax','hfPer','fkMin','fkMax'].forEach(k=>{const e=$('#q'+k[0].toUpperCase()+k.slice(1));if(document.activeElement!==e)e.value=Q[k]});
+  $('#qUnit').innerHTML=S.units.map((u,i)=>`<option value="${i}" ${i==Q.unit?'selected':''}>${esc(u[0])}</option>`).join('');if(document.activeElement!==$('#qLand'))$('#qLand').value=Q.land;
+  $('#qSt').innerHTML=[['e','Enemy'],['u','Unmarked'],['n','Neutral'],['free','Free (no owner)']].map(([k,l])=>`<label class="ck"><input type="checkbox" value="${k}" ${Q.st.includes(k)?'checked':''}> ${l}</label>`).join('');
+  $('#qCt').innerHTML=[['0','Castle'],['2','Fortress'],['4','City']].map(([k,l])=>`<label class="ck"><input type="checkbox" value="${k}" ${Q.ct.includes(k)?'checked':''}> ${l}</label>`).join('');
+  $('#qC2h').checked=!!Q.cap2hf;$('#qNames').checked=!!Q.names;
+  const ow=new Map();for(const h of W.H){if(!h.o||['me','my','f'].includes(status(h)))continue;const a=Q.areas.find(a=>inBox(h,a));if(!a)continue;const o=ow.get(h.o)||{id:h.o,take:0,hard:0,fake:0};o[a.k]++;ow.set(h.o,o)}
+  const byA=new Map();for(const o of ow.values()){const p=P_(o.id),a=p&&p.a||'';if(!byA.has(a))byA.set(a,[]);byA.get(a).push(o)}
+  const cnt=o=>[o.take?o.take+' take':'',o.hard?o.hard+' hard fake':'',o.fake?o.fake+' fake':''].filter(Boolean).join(', ');
+  $('#owList').innerHTML=[...byA.entries()].sort((x,y)=>(x[0]==='')-(y[0]==='')||y[1].reduce((a,o)=>a+o.take*3+o.hard+o.fake,0)-x[1].reduce((a,o)=>a+o.take*3+o.hard+o.fake,0)).map(([aid,L])=>{const modes=new Set(L.map(o=>pmode(o.id)));const am=modes.size===1?[...modes][0]:'';const tot={take:0,hard:0,fake:0};L.forEach(o=>{tot.take+=o.take;tot.hard+=o.hard;tot.fake+=o.fake});
+    return`<details class="ow" data-a="${esc(aid||'-')}" ${openA.has(aid||'-')?'open':''}><summary><span class="nm"><b>${aid?esc(aname(aid)):'Unaffiliated players (no alliance)'}</b><small>${L.length} players · ${cnt(tot)}${am?'':' · mixed'}</small></span>${pmSeg('a',aid||'-',am)}</summary><ul class="list">`+
+    L.sort((a,b)=>b.take-a.take||(b.hard+b.fake)-(a.hard+a.fake)).map(o=>{const p=P_(o.id);return`<li style="flex-wrap:wrap"><span class="nm"><b>${esc(pname(o.id))}</b><small>${cnt(o)}${p&&p.vac?' · <span class="bad">on vacation</span>':''}${prot(p)?' · <span class="bad">attack protection</span>':''}</small></span>${pmSeg('p',o.id,pmode(o.id))}</li>`}).join('')+'</ul></details>'}).join('')||'<p class="mute">Draw an area to see who owns castles in it.</p>';
+  const c=(k,t)=>{const e=$('#secCount-'+k);if(e)e.textContent=t};c('team',Q.team.length?'· '+Q.team.length+' players':'');c('areas',Q.areas.length?'· '+Q.areas.length:'');c('enemy',ow.size?'· '+byA.size+' alliances, '+ow.size+' players':'');
+  PLAN_OW=byA;
+  const P=PLAN,used=P.team.reduce((a,x)=>a+x.ot-x.rem,0),tot=P.team.reduce((a,x)=>a+x.ot,0),capSlots=P.team.reduce((a,x)=>a+x.caps,0);
+  renderScanDiff();$('#plLockN').textContent=Object.keys(Q.lock).length?Object.keys(Q.lock).length+' locked':'';
+  ['Take','Hard','Fake'].forEach(k=>{const e=$('#qOff'+k);if(document.activeElement!==e)e.value=Q.offs[k.toLowerCase()]});if(document.activeElement!==$('#qWin'))$('#qWin').value=Q.win;$('#qSun').value=Q.sunrise||'';$('#qNight').value=Q.night||'';if(document.activeElement!==$('#qBd'))$('#qBd').value=Q.bdelay;
+  {const e=$('#secCount-plan');if(e)e.textContent='· '+P.caps.length+' caps, '+P.hards.length+' HF, '+P.fakes.length+' fakes'}
+  $('#plSum').innerHTML=`<div class="times"><span><span class="tag take">Take</span></span><b>${P.caps.length} of ${P.capT.length} castles assigned${P.moved.length?` · ${P.moved.length} moved to hard fakes`:''}${P.unCaps.length?` <span class="bad">· ${P.unCaps.length} uncovered</span>`:''}</b>
+   <span><span class="tag hard">Hard fake</span></span><b>${P.hards.length} sends on ${P.hardT.length} castles${P.unHard.length?` <span class="bad">· ${P.unHard.length} short</span>`:''}</b>
+   <span><span class="tag fake">Fake</span></span><b>${fmt(P.fakes.length)} single-troop sends on ${P.fakeT.length} castles</b>
+   <span>Team OT</span><b>${fmt(used)} of ${fmt(tot)} used · ${capSlots} capture slots</b></div>
+   ${P.moved.length?`<p class="mute">${P.moved.length} capture targets nobody could take (out of capture slots or OT) are hard faked instead.</p>`:''}${P.unCaps.length?`<p class="warn">${P.unCaps.length} capture targets have no one. ${capSlots<P.capT.length?`You have ${capSlots} capture slots for ${P.capT.length} targets.`:'Some players are out of OT for another capture at '+fmt(S.aop.capMin)+'.'}</p>`:''}
+   ${P.unmatched?`<p class="warn">${P.unmatched} team names didn't match a player in the scan. Fix them in the team table.</p>`:''}${!landD()?'<p class="mute">Set a landing time to get send times.</p>':`<p class="mute">First landing ${esc(tfmt(new Date(Math.min(...[...P.caps,...P.hards,...P.fakes].map(o=>landAt(o)),landD()))))}, first battle about ${esc(Q.bdelay)} min later.</p>`}${(()=>{const n=[...P.caps,...P.hards,...P.fakes].filter(o=>isNight(battleAt(o))).length;return n?`<p class="warn">${n} hits fight during night mode (${esc(Q.night)}–${esc(Q.sunrise)}), so attackers take extra losses. They're shaded in the schedules.</p>`:''})()}${(()=>{const o=P.team.filter(x=>x.rem<0);return o.length?`<p class="warn">Locked targets push ${o.map(x=>esc(x.p.nick)).join(', ')} over their OT.</p>`:''})()}`;
+  const row=o=>{const{m,send}=sendAt(o);return`<tr${night(o)}><td><span class="tag ${o.k}">${o.k==='take'?'Cap':o.k==='hard'?'HF':'Fake'}</span></td><td class="res" data-h="${esc(o.t.id)}">${esc(hname(o.t))}<br><small class="mute">${o.t.x}, ${o.t.y} · ${fmt(o.t.p)} pts · ${esc(o.t.o?pname(o.t.o):'free')}</small></td><td>${o.k==='fake'?'1':fmt(o.n)}</td><td>${esc(hname(o.c))}<br><small class="mute">${dstr(o.d)} f · ${dur(m)}</small></td><td>${send?esc(tfmt(send))+`<br><small class="cd" data-t="${send.getTime()}">${cdown(send)}</small>`:'–'}</td>${o.k!=='fake'?`<td>${lockSel(o.t)}</td>`:'<td></td>'}</tr>`};
+  $('#plList').innerHTML=(P.unCaps.length?`<details class="pl" open><summary class="bad">Uncovered capture targets (${P.unCaps.length})</summary><div class="in"><ul class="list">${P.unCaps.map(t=>`<li class="res" data-h="${esc(t.id)}"><span class="nm"><b>${esc(hname(t))}</b><small>${t.x}, ${t.y} · ${fmt(t.p)} pts · ${esc(t.o?pname(t.o):'free')}</small></span>${lockSel(t)}</li>`).join('')}</ul></div></details>`:'')+
+   P.team.map((x,i)=>{const L=x.orders.slice().sort((a,b)=>{const p=sendAt(a).send,q=sendAt(b).send;return p&&q?p-q:({take:0,hard:1,fake:2}[a.k]-{take:0,hard:1,fake:2}[b.k])||b.d-a.d});
+    return`<details class="pl" data-pp="${esc(x.p.id)}" ${openP.has(x.p.id)?'open':''}><summary>${esc(x.p.nick)} <span class="mute">· ${x.nc} cap · ${x.orders.filter(o=>o.k==='hard').length} HF · ${x.orders.filter(o=>o.k==='fake').length} fakes · ${fmt(x.ot-x.rem)} of ${fmt(x.ot)} OT</span></summary><div class="in"><div class="row"><button class="b sm plf ${focusP===x.p.id?'on':''}" data-p="${esc(x.p.id)}">${focusP===x.p.id?'Showing on map':'Show on map'}</button></div>
+     ${playerMsgs(x).map((m,j,M)=>`<div class="op"><div class="row" style="justify-content:space-between"><b>Message ${j+1} of ${M.length}</b><span class="mute">${m.length}/${MSGMAX}</span><button class="b sm plm" data-i="${i}" data-j="${j}">Copy</button></div><pre style="white-space:pre-wrap;font-size:13px;margin:6px 0 0">${esc(m)}</pre></div>`).join('')||'<p class="mute">No orders.</p>'}
+     <details ${openS.has(x.p.id)?'open':''} data-ps="${esc(x.p.id)}"><summary class="mute" style="cursor:pointer;padding:8px 0">Launch schedule: troops, source castles and send times</summary><div class="scroll"><table><thead><tr><th></th><th>Target</th><th>Troops</th><th>From</th><th>Send</th><th>Who</th></tr></thead><tbody>${L.slice(0,300).map(row).join('')}</tbody></table></div>${L.length>300?`<p class="mute">Showing 300 of ${L.length}.</p>`:''}</details></div></details>`}).join('')}
+$('#tAdd').onclick=()=>{const lines=$('#tPaste').value.split(/\n/).map(l=>l.trim()).filter(Boolean);let n=0,bad=0;
+  for(let l of lines){l=l.replace(/(\d)\s*(?:captures?|caps?)\b\.?/gi,'$1');let m=/^(.*?)[\s,;|\t]+(\d+(?:,\d{3})*(?:\.\d+)?\s*k?)\s*(?:[\s,;|\t]+(\d+))?\s*$/i.exec(l);if(!m){m=[l,l,'0','1']}const name=m[1].replace(/[,;|\t]+$/,'').trim();const p=matchP(name);if(!p)bad++;
+    const t={name,pid:p?p.id:null,ot:num(m[2]),caps:m[3]!=null?+m[3]:1};const i=S.aop.team.findIndex(x=>p&&x.pid===p.id);if(i>=0)S.aop.team[i]=t;else S.aop.team.push(t);n++}
+  $('#tPaste').value='';save();renderArea();draw();toast(n+' added'+(bad?', '+bad+' not found in the scan':''))};
+$('#tMe').onclick=()=>{const p=P_(String(S.me));if(!p){toast('Set who you are on Setup first');return}if(!S.aop.team.some(x=>x.pid===p.id))S.aop.team.push({name:p.nick,pid:p.id,ot:0,caps:1});save();renderArea()};
+$('#tClear').onclick=()=>{S.aop.team=[];save();renderArea();draw()};
+$('#tList').addEventListener('change',e=>{const r=e.target.closest('[data-t]');if(!r)return;const m=S.aop.team[+r.dataset.t];
+  if(e.target.matches('.tn')){m.name=e.target.value;const p=matchP(m.name);m.pid=p?p.id:null}if(e.target.matches('.to'))m.ot=num(e.target.value);if(e.target.matches('.tc'))m.caps=Math.max(0,+e.target.value||0);save();renderArea();draw()});
+$('#tList').addEventListener('click',e=>{const b=e.target.closest('.tx');if(!b)return;S.aop.team.splice(+b.closest('[data-t]').dataset.t,1);save();renderArea();draw()});
+$('#arList').addEventListener('click',e=>{const li=e.target.closest('[data-a]');if(!li)return;const a=S.aop.areas.find(x=>x.id===li.dataset.a);if(!a)return;
+  if(e.target.closest('.ak')){a.k={take:'hard',hard:'fake',fake:'take'}[a.k];save();replan();draw();renderArea();return}
+  if(e.target.closest('.ad')){S.aop.areas=S.aop.areas.filter(x=>x!==a);save();replan();draw();renderArea()}
+  if(e.target.closest('.az')){const L=inArea(a);if(L.length)fit(L.length>1?L:[L[0]]);if(V.s<36){V.s=36;draw()}}});
+['capMin','capMax','hfMin','hfMax','ftMin','ftMax','fhMin','fhMax','hfPer','fkMin','fkMax'].forEach(k=>$('#q'+k[0].toUpperCase()+k.slice(1)).addEventListener('change',e=>{S.aop[k]=Math.max(0,+e.target.value||0);save();renderArea();draw()}));
+$('#qUnit').onchange=e=>{S.aop.unit=+e.target.value;save();renderArea()};
+$('#qLand').onchange=e=>{S.aop.land=e.target.value;save();renderArea()};
+$('#owList').addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.ow'))return;d.open?openA.add(d.dataset.a):openA.delete(d.dataset.a)},true);
+$('#owList').addEventListener('click',e=>{const b=e.target.closest('.pmseg button');if(!b)return;e.preventDefault();const g=b.parentElement,v=b.dataset.v,Q=S.aop;
+  const ids=g.dataset.pk==='a'?(PLAN_OW.get(g.dataset.id==='-'?'':g.dataset.id)||[]).map(o=>o.id):[g.dataset.id];for(const id of ids)Q.pm[id]=v;save();renderArea();draw()});
+$('#qCt').addEventListener('change',()=>{S.aop.ct=$$('#qCt input:checked').map(i=>i.value);save();renderArea();draw()});
+$('#qC2h').onchange=e=>{S.aop.cap2hf=e.target.checked;save();renderArea();draw()};
+$('#qSt').addEventListener('change',()=>{S.aop.st=$$('#qSt input:checked').map(i=>i.value);save();renderArea();draw()});
+$('#plList').addEventListener('click',e=>{const x=e.target.closest('.pex');if(x){toggleEx(x.dataset.h);return}const c=e.target.closest('.plm');if(c){copy(playerMsgs(PLAN.team[+c.dataset.i])[+c.dataset.j]);return}
+  const f=e.target.closest('.plf');if(f){focusP=focusP===f.dataset.p?null:f.dataset.p;renderArea();if(focusP){const x=PLAN.team.find(x=>x.p.id===focusP);const L=x?x.orders.map(o=>o.t).concat(x.orders.filter(o=>o.k!=='fake').map(o=>o.c)):[];if(L.length)fit(L)}draw();$('#plFocus').hidden=!focusP;$('#plFocusName').textContent=focusP?pname(focusP):''}});
+$('#plList').addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details[data-pp]'))return;d.open?openP.add(d.dataset.pp):openP.delete(d.dataset.pp)},true);
+$('#plFocusOff').onclick=()=>{focusP=null;$('#plFocus').hidden=true;renderArea();draw()};
+$('#qNames').onchange=e=>{S.aop.names=e.target.checked;save();renderArea()};
+$('#plList').addEventListener('change',e=>{const s=e.target.closest('.plock');if(s)setLock(s.dataset.h,s.value)});
+$('#plList').addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details[data-ps]'))d.open?openS.add(d.dataset.ps):openS.delete(d.dataset.ps)},true);
+document.addEventListener('change',e=>{const s=e.target.closest('#p-castle .plock');if(s)setLock(s.dataset.h,s.value)});
+$('#plLockAll').onclick=()=>{const Q=S.aop;for(const o of PLAN.caps)Q.lock[o.t.id]={k:'take',pid:o.x.p.id};for(const o of PLAN.hards)if(!Q.lock[o.t.id])Q.lock[o.t.id]={k:'hard',pid:o.x.p.id};save();renderArea();draw();toast('Plan locked in')};
+$('#plUnlock').onclick=()=>{S.aop.lock={};save();renderArea();draw();toast('All targets back on auto')};
+[['Take','take'],['Hard','hard'],['Fake','fake']].forEach(([K,k])=>$('#qOff'+K).addEventListener('change',e=>{S.aop.offs[k]=+e.target.value||0;save();renderArea()}));
+$('#qWin').onchange=e=>{S.aop.win=Math.max(0,+e.target.value||0);save();renderArea()};
+$('#qSun').onchange=e=>{S.aop.sunrise=e.target.value;save();renderArea()};
+$('#qNight').onchange=e=>{S.aop.night=e.target.value;save();renderArea()};
+$('#qBd').onchange=e=>{S.aop.bdelay=Math.max(0,+e.target.value||0);save();renderArea()};
+$('#qAfterSun').onclick=()=>{const sr=hm(S.aop.sunrise);if(sr==null){toast('Set the sunrise time first');return}const d=new Date();d.setHours(0,sr+2-(+S.aop.bdelay||0),0,0);if(d<new Date())d.setDate(d.getDate()+1);S.aop.land=localStr(d);save();renderArea();toast('Landing set to '+tfmt(d)+', first battle '+(+S.aop.bdelay||0)+' min later')};
+function switchOp(id){const o=S.oplist.find(o=>o.id===id);if(!o)return;S.opcur=id;S.aop=o.aop;focusP=null;$('#plFocus').hidden=true;save();renderArea();draw()}
+$('#opSel').onchange=e=>switchOp(e.target.value);
+$('#opNew').onclick=()=>{const id='op'+Date.now().toString(36);S.oplist.push({id,name:'Op '+(S.oplist.length+1),aop:fixAop({team:clone(S.aop.team),unit:S.aop.unit,sunrise:S.aop.sunrise,night:S.aop.night})});switchOp(id);toast('New op with the same team')};
+$('#opDup').onclick=()=>{const cur=S.oplist.find(o=>o.id===S.opcur),id='op'+Date.now().toString(36);S.oplist.push({id,name:cur.name+' copy',aop:fixAop(clone(S.aop))});switchOp(id)};
+$('#opRen').onclick=()=>{$('#opRenRow').hidden=false;$('#opName').value=S.oplist.find(o=>o.id===S.opcur).name;$('#opName').focus()};
+$('#opRenOk').onclick=()=>{const v=$('#opName').value.trim();if(v){S.oplist.find(o=>o.id===S.opcur).name=v;save();renderOpBar()}$('#opRenRow').hidden=true};
+$('#opDel').onclick=()=>{const b=$('#opDel');if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Really delete?';setTimeout(()=>{b.dataset.arm='';b.textContent='Delete'},4000);return}b.dataset.arm='';b.textContent='Delete';
+  if(S.oplist.length<2){S.oplist[0].aop=fixAop({team:clone(S.aop.team)});switchOp(S.oplist[0].id);toast('Op cleared');return}S.oplist=S.oplist.filter(o=>o.id!==S.opcur);switchOp(S.oplist[0].id);toast('Op deleted')};
+$('#rsSave').onclick=()=>{const n=$('#rsName').value.trim()||'Roster '+(S.rosters.length+1);if(!S.aop.team.length){toast('The team is empty');return}const r=S.rosters.find(r=>r.name===n);if(r)r.team=clone(S.aop.team);else S.rosters.push({name:n,team:clone(S.aop.team)});$('#rsName').value='';save();renderOpBar();toast('Roster saved: '+n)};
+$('#rsLoad').onclick=()=>{const r=S.rosters[+$('#rsSel').value];if(!r){toast('Pick a roster first');return}S.aop.team=clone(r.team);for(const m of S.aop.team){const p=m.pid&&P_(m.pid)||matchP(m.name);m.pid=p?p.id:null}save();renderArea();draw();toast('Loaded '+r.name)};
+$('#rsDel').onclick=()=>{const i=$('#rsSel').value;if(i===''){toast('Pick a roster first');return}S.rosters.splice(+i,1);save();renderOpBar()};
+setInterval(()=>{if(curTab!=='area')return;for(const e of $$('.cd[data-t]'))e.innerHTML=cdown(+e.dataset.t)},30000);
+$('#plCopy').onclick=()=>{const P=PLAN;if(!P||!P.team.length){toast('Add your team first');return}const t=P.team.filter(x=>x.orders.length).map(x=>{const M=playerMsgs(x);return`===== ${x.p.nick} =====\n`+M.map((m,i)=>(M.length>1?`--- message ${i+1} of ${M.length} ---\n`:'')+m).join('\n\n')}).join('\n\n')+(P.unCaps.length?`\n\nUNCOVERED: `+P.unCaps.map(t=>`${hname(t)} (${t.x},${t.y})`).join(', '):'');const ta=$('#plText');ta.hidden=false;ta.value=t;copy(t)};
+$('#plOps').onclick=()=>{let n=0;for(const o of PLAN?PLAN.caps:[]){if(S.ops.some(x=>x.h===o.t.id&&x.st!=='done'))continue;S.ops.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),h:o.t.id,name:hname(o.t),x:o.t.x,y:o.t.y,from:o.c.o===String(S.me)?o.c.id:'',unit:S.aop.unit,land:S.aop.land,note:'Capture: '+o.x.p.nick+', '+fmt(o.n)+' troops from '+hname(o.c),st:'planned',at:Date.now()});n++}save();draw();renderOps();toast(n+' captures added to Ops')};
+$$('#areaKind button').forEach(b=>b.onclick=()=>{akind=b.dataset.ak;$$('#areaKind button').forEach(x=>x.classList.toggle('on',x===b));$('#areaHint').textContent=akind==='erase'?'Click inside an area to remove it.':'Drag to draw. Drag inside a box to move it, or a corner to resize it. Right-drag or two fingers to pan.'});
+
+try{const so=JSON.parse(localStorage.getItem('lk364-secs')||'null');if(so)$$('details.sec').forEach(d=>{if(d.dataset.sec in so)d.open=so[d.dataset.sec]})}catch(e){}
+$$('details.sec').forEach(d=>d.addEventListener('toggle',()=>{const so={};$$('details.sec').forEach(x=>so[x.dataset.sec]=x.open);try{localStorage.setItem('lk364-secs',JSON.stringify(so))}catch(e){}}));
+/* ---------- setup ---------- */
+function renderSetup(){if(!W)return;$('#players').innerHTML=[...W.P.values()].sort((a,b)=>a.rank-b.rank).map(p=>`<option value="${esc(p.nick)}">`).join('');
+  const me=P_(String(S.me));$('#sMe').value=me?me.nick:'';$('#sMeInfo').textContent=me?`${mine.length} castles · rank ${me.rank} · ${fmt(me.points)} pts${me.a?' · '+aname(me.a):''}`:'Pick your player so the map knows your castles.';
+  $('#sDist').value=S.dist;
+  $('#sUnits').innerHTML=S.units.map((u,i)=>`<tr data-u="${i}"><td><input type="text" class="un" value="${esc(u[0])}" aria-label="Unit name"></td><td><input type="number" step="0.01" min="0.1" class="us" value="${esc(u[1])}" aria-label="Minutes per field"></td><td><button class="b sm ux" aria-label="Remove unit">✕</button></td></tr>`).join('');
+  $('#sCols').innerHTML=[['me','Yours'],['my','My alliance'],['f','Friendly'],['e','Enemy'],['n','Neutral']].map(([k,l])=>`<label class="ck"><input type="color" data-c="${k}" value="${S.colors[k]}"> ${l}</label>`).join('');
+  $('#sAll').checked=!!S.colorAll;
+  $('#sData').textContent=`${fmt(W.H.length)} castles, ${fmt(W.P.size)} players, ${fmt(W.A.size)} alliances. Scan from ${W.scan?new Date(W.scan).toLocaleString():'an unknown time'} (${W.src}).`;setStore()}
+$('#sMe').addEventListener('change',e=>{const v=e.target.value.trim();const p=[...W.P.values()].find(p=>p.nick===v)||[...W.P.values()].find(p=>p.nick.toLowerCase().includes(v.toLowerCase()));if(p){S.me=p.id;calcMine();save();draw();renderSetup();renderCastle();toast('You are '+p.nick)}else toast('No player by that name')});
+$('#sDist').onchange=e=>{S.dist=e.target.value;save();draw();renderSetup();renderCastle();showMeas()};
+$('#sUnits').addEventListener('change',e=>{const r=e.target.closest('[data-u]');if(!r)return;const u=S.units[+r.dataset.u];if(e.target.matches('.un'))u[0]=e.target.value;if(e.target.matches('.us'))u[1]=Math.max(.1,+e.target.value||10);save();showMeas()});
+$('#sUnits').addEventListener('click',e=>{if(!e.target.closest('.ux'))return;if(S.units.length<2)return;S.units.splice(+e.target.closest('[data-u]').dataset.u,1);S.unit=0;S.ops.forEach(o=>{if(o.unit>=S.units.length)o.unit=0});save();renderSetup()});
+$('#sBaseU').onclick=()=>{S.units=clone(DEF.units);S.unit=0;if(S.aop.unit>=S.units.length)S.aop.unit=0;S.ops.forEach(o=>{if(o.unit>=S.units.length)o.unit=0});save();renderSetup();showMeas()};
+$('#sAddUnit').onclick=()=>{S.units.push(['New unit',10]);save();renderSetup()};
+$('#sCols').addEventListener('change',e=>{const k=e.target.dataset.c;if(k){S.colors[k]=e.target.value;readVars();save();draw();legend()}});
+$('#sAll').onchange=e=>{S.colorAll=e.target.checked;save();draw()};
+$('#sFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const t=await f.text();const raw=/\.csv$/i.test(f.name)||!/^\s*[{[]/.test(t)?fromCSV(t,f.name):JSON.parse(t);ingest(raw,'loaded from '+f.name);try{await kv('scan',{raw,src:'loaded from '+f.name})}catch(x){}afterLoad();toast('Loaded '+fmt(W.H.length)+' castles')}catch(x){toast('Could not read that file: '+x.message)}e.target.value=''};
+$('#sReset').onclick=async()=>{try{await kv('scan',null)}catch(x){}await loadBuiltIn();afterLoad();toast('Back to the built-in scan')};
+$('#sExport').onclick=()=>{const t=JSON.stringify({marks:S.marks,ac:S.ac,colors:S.colors,units:S.units,dist:S.dist,me:S.me,ops:S.ops});$('#sBox').value=t;copy(t)};
+$('#sImport').onclick=()=>{try{const d=JSON.parse($('#sBox').value);if(!d||typeof d!=='object'||!d.marks)throw 0;S=merge(Object.assign(clone(S),d));calcMine();readVars();save();renderAll();toast('Backup restored')}catch(x){toast('That text is not a backup from this page')}};
+
+/* ---------- mode buttons ---------- */
+function setMode(m){mode=m;$$('.tb [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));$('#brush').classList.toggle('show',m==='paint');$('#areaStrip').classList.toggle('show',m==='area');if(m==='area'&&curTab!=='area')tab('area');if(m!=='meas'){meas=[];showMeas()}cv.style.cursor=m==='sel'?'crosshair':'cell';draw()}
+$$('.tb [data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$$('#brush [data-on]').forEach(b=>b.onclick=()=>{brush.on=b.dataset.on;$$('#brush [data-on]').forEach(x=>x.classList.toggle('on',x===b))});
+$$('#brushMark button').forEach(b=>b.onclick=e=>{e.stopPropagation();brush.m=b.dataset.m;$$('#brushMark button').forEach(x=>x.classList.toggle('on',x===b))});
+$('#zIn').onclick=()=>zoomAt(1.5,cw/2,ch/2);$('#zOut').onclick=()=>zoomAt(1/1.5,cw/2,ch/2);$('#zFit').onclick=()=>fit();
+$('#zMe').onclick=()=>{if(mine.length)fit(mine);else{toast('Set who you are on Setup first');tab('setup')}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){meas=[];showMeas();hiOwner=null;draw()}});
+function legend(){$('#legend').innerHTML=[['Yours',S.colors.me],['My alliance',S.colors.my],['Friendly',S.colors.f],['Enemy',S.colors.e],['Neutral',S.colors.n],['Unmarked',CV.un],['Free',CV.free]].map(([l,c])=>`<span><span class="dot" style="background:${c}"></span>${l}</span>`).join('')+'<span class="mute">● castle ⬢ fortress/city</span>'}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readVars();legend();draw()});
+new MutationObserver(()=>{readVars();legend();draw()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- boot ---------- */
+function renderAll(){replan();if(curTab==='area')renderArea();renderCastle();renderPaint();renderOps();if(curTab==='find')runFind();if(curTab==='setup')renderSetup();legend();draw()}
+function afterLoad(){$('#loading').style.display='none';
+  if(!P_(String(S.me))){/* keep choice but no castles */}
+  $('#meta').textContent=`World ${W.world} · ${fmt(W.H.length)} castles · ${fmt(W.P.size)} players · ${fmt(W.A.size)} alliances · scan ${W.scan?new Date(W.scan).toLocaleString():'time unknown'}`;
+  sel=null;results=[];fillAl();$('#players').innerHTML=[...W.P.values()].sort((a,b)=>a.rank-b.rank).map(p=>`<option value="${esc(p.nick)}">`).join('');renderAll();if(mine.length)fit(mine.length>1?mine:W.H);else fit();if(mine.length)V.s=Math.max(V.s/2.2,4),draw()}
+async function latestScan(){const m=await LKLock.manifest();if(!m.latest)throw Error('No scans yet.');return {raw:await LKLock.fetchJson('snapshots/'+m.latest+'.enc'),date:m.latest}}
+async function loadBuiltIn(){const l=await latestScan();ingest(l.raw,'daily scan '+l.date)}
+readVars();legend();
+(async()=>{try{let st=null;try{st=await kv('scan')}catch(e){}
+  let built=null;try{built=await latestScan()}catch(e){if(!st)throw e}
+  // The daily job adds a new scan each day; a file loaded by hand is only kept while it is newer than that.
+  if(st&&st.raw&&!(built&&(built.raw.scanStarted||'')>(st.raw.scanStarted||st.raw.serverTime||''))){try{ingest(st.raw,st.src)}catch(e){ingest(built.raw,'daily scan '+built.date)}}
+  else ingest(built.raw,'daily scan '+built.date);afterLoad()}
+  catch(e){$('#loading').textContent='Could not load the world data: '+e.message}})();
+}
+</script>
+</body>
+</html>
