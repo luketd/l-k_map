@@ -73,7 +73,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const fmt=n=>Number(n||0).toLocaleString('en-US');
 const sg=n=>n>0?`<span class="up">+${fmt(n)}</span>`:n<0?`<span class="down">−${fmt(-n)}</span>`:'<span class="mute">0</span>';
-const coord=(x,y)=>`<a href="l+k://coordinates?${x},${y}&364" style="color:inherit">${x},${y}</a>`;
+// Coordinates open the war map on that castle; the small link opens the same spot in the game app.
+const coord=(x,y)=>`<a href="index.html#${x},${y}" style="color:inherit" title="Show on the war map">${x},${y}</a> <a href="l+k://coordinates?${x},${y}&364" class="mute" style="font-size:12px" title="Open in Lords and Knights">game</a>`;
 let M=null, HIST=null; const cache=new Map();
 const TYPE=t=>t===4?'<span class="ty c">◆ City</span>':t===2?'<span class="ty f">◆ Fort</span>':'<span class="ty">Castle</span>';
 const plural=(n,one,many)=>`${fmt(n)} ${n===1?one:many}`;

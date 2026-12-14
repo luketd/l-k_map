@@ -507,8 +507,9 @@ function paint(){raf=0;ctx.fillStyle=CV.ground;ctx.fillRect(0,0,cw,ch);if(!W)ret
   if(sel){ring(sel,CV.ink,Math.max(7,s*.8+4),3)}
   if(hover&&hover!==sel)ring(hover,CV.ink,Math.max(6,s*.7+3),1.5);
   if(meas.length){ctx.strokeStyle=CV.ink;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(sx(meas[0]),sy(meas[0]));ctx.lineTo(sx(meas[1]||meas[0]),sy(meas[1]||meas[0]));ctx.stroke();for(const m of meas)ring(m,CV.ink,Math.max(7,s*.8+4),3)}
-  if(s>=34&&S.showText){ctx.textAlign='center';const lab=PLAN?PLAN.label:new Map();for(const h of W.H){const X=sx(h),Y=sy(h);if(X<-50||Y<0||X>cw+50||Y>ch)continue;const ar=areaOf(h),l=lab.get(h.id);
-      if(!(s>=48||ar||l))continue;if(!h.o&&s<60&&!l)continue;ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle=CV.panel;ctx.fillStyle=CV.ink;ctx.font='600 12px "Source Sans 3",sans-serif';const nm=hname(h).slice(0,Math.floor(s/6));ctx.strokeText(nm,X,Y-1);ctx.fillText(nm,X,Y-1);
+  if(s>=34){ctx.textAlign='center'; // castle names and points show whenever zoomed in close, whatever the Text button says
+  const lab=PLAN?PLAN.label:new Map();for(const h of W.H){const X=sx(h),Y=sy(h);if(X<-50||Y<0||X>cw+50||Y>ch)continue;const ar=areaOf(h),l=lab.get(h.id);
+      if(!h.o&&s<60&&!l)continue;ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle=CV.panel;ctx.fillStyle=CV.ink;ctx.font='600 12px "Source Sans 3",sans-serif';const nm=[...hname(h)].slice(0,Math.floor(s/5)).join('');ctx.strokeText(nm,X,Y-1);ctx.fillText(nm,X,Y-1);
       const t2=l?l[0]:fmt(h.p)+' pts';ctx.font=(l?'700 ':'')+'11px "Source Sans 3",sans-serif';ctx.strokeText(t2,X,Y+12);ctx.fillStyle=l?l[1]:CV.ink;ctx.fillText(t2,X,Y+12)}ctx.textAlign='start'}
   if(S.showText)scaleBar(s);
 }
@@ -897,7 +898,11 @@ function renderAll(){replan();if(curTab==='area')renderArea();renderCastle();ren
 function afterLoad(){$('#loading').style.display='none';txtBtn();
   if(!P_(String(S.me))){/* keep choice but no castles */}
   $('#meta').textContent=`World ${W.world} · ${fmt(W.H.length)} castles · ${fmt(W.P.size)} players · ${fmt(W.A.size)} alliances · scan ${W.scan?new Date(W.scan).toLocaleString():'time unknown'}`;
-  sel=null;results=[];fillAl();$('#players').innerHTML=[...W.P.values()].sort((a,b)=>a.rank-b.rank).map(p=>`<option value="${esc(p.nick)}">`).join('');renderAll();if(mine.length)fit(mine.length>1?mine:W.H);else fit();if(mine.length)V.s=Math.max(V.s/2.2,4),draw()}
+  sel=null;results=[];fillAl();$('#players').innerHTML=[...W.P.values()].sort((a,b)=>a.rank-b.rank).map(p=>`<option value="${esc(p.nick)}">`).join('');renderAll();if(mine.length)fit(mine.length>1?mine:W.H);else fit();if(mine.length)V.s=Math.max(V.s/2.2,4),draw();goHash()}
+// index.html#x,y (used by the changes page) opens the map on that spot and selects the castle there.
+function goHash(){const m=/^#(\d+),(\d+)/.exec(location.hash);if(!m||!W)return;const x=+m[1],y=+m[2],h=W.XY.get(x+','+y);
+  if(h){sel=h;hiOwner=null;center(h,36);renderCastle();tab('castle')}else{center({x,y},36);toast('No castle at '+x+', '+y+' in this scan')}}
+window.addEventListener('hashchange',goHash);
 async function latestScan(){const m=await LKLock.manifest();if(!m.latest)throw Error('No scans yet.');return {raw:await LKLock.fetchJson('snapshots/'+m.latest+'.enc'),date:m.latest}}
 async function loadBuiltIn(){const l=await latestScan();ingest(l.raw,'daily scan '+l.date)}
 readVars();legend();
