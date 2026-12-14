@@ -24,7 +24,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
 canvas{display:block;width:100%;height:100%;cursor:crosshair}
 aside{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
 nav{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
-nav button{flex:1;border:0;background:none;color:var(--mute);font:700 15px Rajdhani,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:12px 8px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button{flex:1;border:0;background:none;color:var(--mute);font:700 15px Rajdhani,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:12px 8px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
 nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
 .pane{flex:1;overflow-y:auto;padding:14px 16px 24px}
 .pane[hidden]{display:none}
@@ -271,7 +271,10 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
       <select id="sDist"><option value="hex">Hex grid, odd rows shifted</option><option value="hexeven">Hex grid, even rows shifted</option><option value="line">Straight line</option></select>
       <p class="mute">I couldn't confirm which grid the game uses. If a distance here doesn't match the game, try the other options.</p>
       <h3>Unit speeds (minutes per field)</h3>
-      <p class="mute">Base speeds from the unit pages on lordsandknights.enjoyed.today (Dec 2026), before library bonuses (Map of area, Compass +5% each) and events. If your saved setup still shows the old guesses, press "Use base speeds".</p>
+      <p class="mute">Base speeds with no research (checked in game, Dec 2026). Research is added from the castle the troops leave: Map of area in castles, Compass in fortresses and cities, each 5% faster. Events are not included.</p>
+      <label class="ck"><input type="checkbox" id="sResMap"> Castles have Map of area</label>
+      <label class="ck"><input type="checkbox" id="sResComp"> Fortresses and cities have Compass</label>
+      <p class="mute">These apply to every castle, teammates' too. You can change it for one of your own castles on its Castle tab.</p>
       <table><thead><tr><th>Unit</th><th>Min/field</th><th></th></tr></thead><tbody id="sUnits"></tbody></table>
       <button class="b sm" id="sAddUnit" style="margin-top:6px">Add unit</button> <button class="b sm" id="sBaseU" style="margin-top:6px">Use base speeds</button>
       <h3>Colours</h3>
@@ -302,13 +305,16 @@ const tname=t=>TYPES[t]||('Type '+t);
 const MARK={f:'Friendly',e:'Enemy',n:'Neutral',my:'My alliance'};
 const DEF={v:2,saved:0,me:'28',marks:{a:{'12':'f'},p:{}},ac:{},colors:{me:'#8e44d6',my:'#f0c419',f:'#2e9e4f',e:'#d8352a',n:'#8d9488'},colorAll:false,dist:'hex',unit:0,
  aop:{team:[],areas:[],ex:[],capMin:8000,capMax:15000,hfMin:5000,hfMax:10000,hfPer:1,fkMin:15,fkMax:30,ftMin:40000,ftMax:60000,fhMin:20000,fhMax:40000,ct:['0','2'],lock:{},offs:{take:0,hard:0,fake:0},win:60,sunrise:'09:31',night:'01:31',bdelay:10,snap:null,unit:0,land:'',st:['e','u'],skip:[],inc:[],pm:{},cap2hf:true},
- units:[['Spearman',11.0833],['Swordsman',12.6667],['Archer',7.9167],['Crossbowman',9.5],['Armoured horseman',4.75],['Lancer horseman',6.3333],['Handcart',12.6667],['Oxcart',15.8333],['Berserker',6.65],['Nordic archer',6.1833],['Axe Rider',5.7],['Ballista',7.1333],['Trebuchet',6.65]],uv:2,ops:[]};
+ units:[['Spearman',11.6667],['Swordsman',13.3333],['Archer',8.3333],['Crossbowman',10],['Armoured horseman',5],['Lancer horseman',6.6667],['Handcart',13.3333],['Oxcart',16.6667],['Berserker',7],['Nordic archer',6.5],['Axe Rider',6],['Ballista',7.5],['Trebuchet',7]],uv:3,res:{map:true,compass:true},rs:{},ops:[]};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function merge(d){const s=Object.assign(clone(DEF),d||{});if(d&&!(d.v>=2)&&d.colors){d.colors.me=DEF.colors.me;d.colors.f=DEF.colors.f}s.v=2;s.marks=Object.assign({a:{},p:{}},s.marks||{});s.marks.a=s.marks.a||{};s.marks.p=s.marks.p||{};s.colors=Object.assign(clone(DEF.colors),s.colors||{});if(!Array.isArray(s.units)||!s.units.length)s.units=clone(DEF.units);
   // Unit speeds measured in game (Dec 2026): units still on the old book speed move to the new one, and new units are added. Edited or added units are kept.
-  if(!(d&&d.uv>=2)){const OLD={Spearman:11.67,Swordsman:13.33,Archer:8.33,Crossbowman:10,'Armoured horseman':5,'Lancer horseman':6.67,Handcart:13.33,Oxcart:16.67,Berserker:7,'Nordic archer':6.5,'Axe Rider':6};
-    for(const u of s.units){const n=DEF.units.find(d=>d[0]===u[0]);if(n&&OLD[u[0]]===+u[1])u[1]=n[1]}
-    for(const n of DEF.units)if(!s.units.some(u=>u[0]===n[0]))s.units.push(clone(n));s.uv=2}if(!Array.isArray(s.ops))s.ops=[];s.ac=s.ac||{};s.aop=Object.assign(clone(DEF.aop),s.aop||{});for(const k of['team','areas','ex','st','skip','inc','ct'])if(!Array.isArray(s.aop[k]))s.aop[k]=clone(DEF.aop[k]);if(!s.aop.pm||typeof s.aop.pm!=='object')s.aop.pm={};for(const id of s.aop.skip)s.aop.pm[id]='skip';for(const id of s.aop.inc)s.aop.pm[id]='take';s.aop.skip=[];s.aop.inc=[];s.oplist=Array.isArray(s.oplist)&&s.oplist.length?s.oplist:[{id:'op1',name:'Op 1',aop:s.aop}];s.oplist.forEach(o=>o.aop=fixAop(o.aop));
+  // Unit speeds are base speeds (no research); Map of area / Compass are applied per sending castle (see spd).
+  // Saved units still on an earlier default (old guesses, or the measured speeds that already had Map of area in them) move to the base speed; units edited by hand are kept.
+  if(!(d&&d.uv>=3)){const OLD={Spearman:[11.67,11.0833],Swordsman:[13.33,12.6667],Archer:[8.33,7.9167],Crossbowman:[10,9.5],'Armoured horseman':[5,4.75],'Lancer horseman':[6.67,6.3333],Handcart:[13.33,12.6667],Oxcart:[16.67,15.8333],Berserker:[7,6.65],'Nordic archer':[6.5,6.1833],'Axe Rider':[6,5.7],Ballista:[7.1333],Trebuchet:[6.65]};
+    for(const u of s.units){const n=DEF.units.find(d=>d[0]===u[0]);if(n&&(OLD[u[0]]||[]).includes(+u[1]))u[1]=n[1]}
+    for(const n of DEF.units)if(!s.units.some(u=>u[0]===n[0]))s.units.push(clone(n));s.uv=3}
+  s.res=Object.assign({map:true,compass:true},s.res||{});if(!s.rs||typeof s.rs!=='object')s.rs={};if(!Array.isArray(s.ops))s.ops=[];s.ac=s.ac||{};s.aop=Object.assign(clone(DEF.aop),s.aop||{});for(const k of['team','areas','ex','st','skip','inc','ct'])if(!Array.isArray(s.aop[k]))s.aop[k]=clone(DEF.aop[k]);if(!s.aop.pm||typeof s.aop.pm!=='object')s.aop.pm={};for(const id of s.aop.skip)s.aop.pm[id]='skip';for(const id of s.aop.inc)s.aop.pm[id]='take';s.aop.skip=[];s.aop.inc=[];s.oplist=Array.isArray(s.oplist)&&s.oplist.length?s.oplist:[{id:'op1',name:'Op 1',aop:s.aop}];s.oplist.forEach(o=>o.aop=fixAop(o.aop));
   const cur=s.oplist.find(o=>o.id===s.opcur)||s.oplist[0];s.opcur=cur.id;s.aop=cur.aop;s.rosters=Array.isArray(s.rosters)?s.rosters:[];return s}
 function fixAop(a){a=Object.assign(clone(DEF.aop),a||{});for(const k of['team','areas','ex','st','skip','inc','ct'])if(!Array.isArray(a[k]))a[k]=clone(DEF.aop[k]);if(!a.pm||typeof a.pm!=='object')a.pm={};for(const id of a.skip)a.pm[id]='skip';for(const id of a.inc)a.pm[id]='take';a.skip=[];a.inc=[];
   if(!a.lock||typeof a.lock!=='object')a.lock={};a.offs=Object.assign({take:0,hard:0,fake:0},a.offs||{});if(!a.night)a.night='01:31';if(a.bdelay==null)a.bdelay=10;return a}
@@ -371,7 +377,12 @@ function axq(h){return S.dist==='hexeven'?h.x-(h.y+(h.y&1))/2:h.x-(h.y-(h.y&1))/
 function dist(a,b){if(S.dist==='line')return Math.hypot(a.x-b.x,a.y-b.y);const dq=axq(b)-axq(a),dr=b.y-a.y;return(Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2}
 const dstr=d=>S.dist==='line'?d.toFixed(1):String(Math.round(d));
 function dur(min){let s=Math.round(min*60);const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(d?d+'d ':'')+h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')}
-const spd=i=>+(S.units[i]||S.units[0])[1]||10;
+// Research speeds troops up 5% from the castle they are sent from: Map of area in castles, Compass in fortresses and cities.
+// Setup holds the default for every castle; a castle of yours can override it on its Castle tab.
+const hasRes=h=>{if(!h)return false;const v=S.rs[h.id];return v!==undefined?!!v:h.t>=2?!!S.res.compass:!!S.res.map};
+const resName=h=>h&&h.t>=2?'Compass':'Map of area';
+const bonus=h=>hasRes(h)?.95:1;
+const spd=(i,from)=>(+(S.units[i]||S.units[0])[1]||10)*bonus(from);
 function nearestMine(h,n=1){return mine.filter(m=>m!==h).map(m=>[m,dist(m,h)]).sort((a,b)=>a[1]-b[1]).slice(0,n)}
 const tfmt=d=>d.toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 
@@ -431,61 +442,59 @@ function terrOwn(){const k=W.H.length+'|'+S.dist;if(TO&&TO.k===k&&TO.W===W)retur
   return TO={k,W,gx0,gy0,gw,gh,own,al,labels}}
 function tcol(a){if(S.ac[a])return S.ac[a];const me=P_(String(S.me));if(me&&me.a===a)return S.colors.my;const m=S.marks.a[a];if(m)return S.colors[m];return S.colorAll?hue(a):(CV.terrun||'#5b86d6')}
 function terrPaint(){const O=terrOwn(),k=O.k+JSON.stringify([S.marks.a,S.ac,S.colors,S.colorAll,S.me]);if(TV&&TV.k===k&&TV.O===O)return TV;
-  const K=8,rh=rowH(),R=K/Math.sqrt(3)+.6,cols=O.al.map(tcol);
+  const K=10,rh=rowH(),R=K/Math.sqrt(3)+.6,cols=O.al.map(tcol),hexy=S.dist!=='line';
   const x0=O.gx0-1,y0=O.gy0*rh-1,w=Math.ceil((O.gw+2)*K),h=Math.ceil((O.gh*rh+2)*K);
+  const px=(x,y)=>{const wy=y+O.gy0;return[(x+O.gx0+shift(wy)-x0)*K,(wy*rh-y0)*K]};
   const f=document.createElement('canvas');f.width=w;f.height=h;const c=f.getContext('2d');
-  for(let i=0;i<O.own.length;i++){const q=O.own[i];if(!q)continue;const x=i%O.gw,y=(i-x)/O.gw,wy=y+O.gy0,X=(x+O.gx0+shift(wy)-x0)*K,Y=(wy*rh-y0)*K;c.fillStyle=cols[q-1];
-    if(S.dist==='line'){c.fillRect(X-K/2,Y-K/2,K,K)}else{c.beginPath();for(let v=0;v<6;v++){const an=Math.PI/6+v*Math.PI/3;c.lineTo(X+R*Math.cos(an),Y+R*Math.sin(an))}c.fill()}}
-  let g=null;try{g=document.createElement('canvas');g.width=w;g.height=h;const gc=g.getContext('2d');if(!('filter' in gc))throw 0;gc.filter='blur(9px)';gc.drawImage(f,0,0)}catch(e){g=null}
-  return TV={k,O,f,g,x0,y0,K,cols}}
-function drawTerr(s){const T=terrPaint(),O=T.O,rh=rowH();
-  const X=(T.x0-V.cx)*s+cw/2,Y=(T.y0-V.cy)*s+ch/2,w=T.f.width*s/T.K,h=T.f.height*s/T.K;
-  const fade=Math.min(1,Math.sqrt(12/s));ctx.save();ctx.globalAlpha=.17*Math.max(.6,fade);ctx.drawImage(T.f,X,Y,w,h);if(T.g){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.42*fade;ctx.drawImage(T.g,X,Y,w,h)}ctx.restore();
-  // faint field lattice when zoomed in
-  const yA=Math.max(0,Math.floor(((V.cy-ch/2/s)/rh)-O.gy0)-1),yB=Math.min(O.gh-1,Math.ceil(((V.cy+ch/2/s)/rh)-O.gy0)+1),xA=Math.max(0,Math.floor(V.cx-cw/2/s-O.gx0)-2),xB=Math.min(O.gw-1,Math.ceil(V.cx+cw/2/s-O.gx0)+2);
-  const R=s/Math.sqrt(3),hexy=S.dist!=='line';
-  const vx=(px,py,v)=>[px+R*Math.cos(Math.PI/6+v*Math.PI/3),py+R*Math.sin(Math.PI/6+v*Math.PI/3)];
-  if(s>=10&&hexy){ctx.strokeStyle='#ffffff0a';ctx.lineWidth=1;ctx.beginPath();for(let y=yA;y<=yB;y++)for(let x=xA;x<=xB;x++){const wy=y+O.gy0,px=(x+O.gx0+shift(wy)-V.cx)*s+cw/2,py=(wy*rh-V.cy)*s+ch/2;const p=vx(px,py,4);ctx.moveTo(...p);for(let v=5;v<11;v++)ctx.lineTo(...vx(px,py,v%6))}ctx.stroke()}
+  for(let i=0;i<O.own.length;i++){const q=O.own[i];if(!q)continue;const x=i%O.gw,y=(i-x)/O.gw,[X,Y]=px(x,y);c.fillStyle=cols[q-1];
+    if(!hexy){c.fillRect(X-K/2,Y-K/2,K,K)}else{c.beginPath();for(let v=0;v<6;v++){const an=Math.PI/6+v*Math.PI/3;c.lineTo(X+R*Math.cos(an),Y+R*Math.sin(an))}c.fill()}}
+  const out=document.createElement('canvas');out.width=w;out.height=h;const o=out.getContext('2d');
+  o.globalAlpha=.17;o.drawImage(f,0,0);
+  try{if('filter' in o){o.globalCompositeOperation='lighter';o.globalAlpha=.4;o.filter='blur(11px)';o.drawImage(f,0,0);o.filter='none'}}catch(e){}
+  o.globalCompositeOperation='source-over';o.globalAlpha=1;
   // borders between alliances, and around the edge of held land
-  const paths=new Map(),edge=new Path2D(),get=(x,y)=>x<0||y<0||x>=O.gw||y>=O.gh?0:O.own[y*O.gw+x];
-  for(let y=yA;y<=yB;y++){const wy=y+O.gy0,odd=shift(wy)>0;
-    const nb=hexy?(odd?[[1,0,5,0],[1,1,0,1],[0,1,1,2]]:[[1,0,5,0],[0,1,0,1],[-1,1,1,2]]):[[1,0,-1,-1],[0,1,-2,-2]];
-    for(let x=xA;x<=xB;x++){const q=get(x,y),px=(x+O.gx0+shift(wy)-V.cx)*s+cw/2,py=(wy*rh-V.cy)*s+ch/2;
-      for(const[dx,dy,va,vb]of nb){const q2=get(x+dx,y+dy);if(q===q2)continue;let p1,p2;
-        if(hexy){p1=vx(px,py,va);p2=vx(px,py,vb)}else if(va===-1){p1=[px+s/2,py-s/2];p2=[px+s/2,py+s/2]}else{p1=[px-s/2,py+s/2];p2=[px+s/2,py+s/2]}
-        if(q&&q2){const k=T.cols[q-1];let P=paths.get(k);if(!P)paths.set(k,P=new Path2D());P.moveTo(...p1);P.lineTo(...p2)}
-        const k=T.cols[(q||q2)-1];let P=paths.get(k+'e');if(!P)paths.set(k+'e',P=new Path2D());P.moveTo(...p1);P.lineTo(...p2)}}}
-  ctx.save();ctx.lineCap='round';
-  for(const[k,P]of paths){const e=k.endsWith('e'),c=e?k.slice(0,-1):k;ctx.strokeStyle=c;ctx.globalAlpha=.22;ctx.lineWidth=Math.min(7,Math.max(3,s*.25));ctx.stroke(P);ctx.globalAlpha=e?.75:.95;ctx.lineWidth=e?Math.min(2,Math.max(.8,s*.05)):Math.min(3,Math.max(1.4,s*.09));ctx.stroke(P)}
-  ctx.restore()}
+  const get=(x,y)=>x<0||y<0||x>=O.gw||y>=O.gh?0:O.own[y*O.gw+x],RR=K/Math.sqrt(3),vx=(X,Y,v)=>[X+RR*Math.cos(Math.PI/6+v*Math.PI/3),Y+RR*Math.sin(Math.PI/6+v*Math.PI/3)];
+  const paths=new Map(),add=(key,p1,p2)=>{let P=paths.get(key);if(!P)paths.set(key,P=new Path2D());P.moveTo(...p1);P.lineTo(...p2)};
+  for(let y=0;y<O.gh;y++){const odd=shift(y+O.gy0)>0,nb=hexy?(odd?[[1,0,5,0],[1,1,0,1],[0,1,1,2]]:[[1,0,5,0],[0,1,0,1],[-1,1,1,2]]):[[1,0,-1,-1],[0,1,-2,-2]];
+    for(let x=0;x<O.gw;x++){const q=get(x,y),[X,Y]=px(x,y);for(const[dx,dy,va,vb]of nb){const q2=get(x+dx,y+dy);if(q===q2)continue;let p1,p2;
+      if(hexy){p1=vx(X,Y,va);p2=vx(X,Y,vb)}else if(va===-1){p1=[X+K/2,Y-K/2];p2=[X+K/2,Y+K/2]}else{p1=[X-K/2,Y+K/2];p2=[X+K/2,Y+K/2]}
+      if(q&&q2)add(cols[q-1]+'|b',p1,p2);add(cols[(q||q2)-1]+'|e',p1,p2)}}}
+  o.lineCap='round';for(const[key,P]of paths){const[col,t]=key.split('|');o.strokeStyle=col;o.globalAlpha=t==='e'?.75:.95;o.lineWidth=t==='e'?1:1.6;o.stroke(P)}
+  return TV={k,O,img:out,x0,y0,K}}
+// The territory picture is made once (and again when colours or marks change); each frame just scales it into place.
+function drawTerr(s){const T=terrPaint();ctx.drawImage(T.img,(T.x0-V.cx)*s+cw/2,(T.y0-V.cy)*s+ch/2,T.img.width*s/T.K,T.img.height*s/T.K)}
 function allianceLabels(s){const O=terrOwn(),placed=[];ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   for(const L of O.labels){const X=(L.wx-V.cx)*s+cw/2,Y=(L.wy-V.cy)*s+ch/2;if(X<30||Y<30||X>cw-30||Y>ch-30)continue;
     const nm=aname(L.a).replace(/[^\p{L}\p{N} '&.\-]/gu,' ').replace(/\s+/g,' ').trim().toUpperCase();if(!nm)continue;
     const sz=Math.round(Math.max(12,Math.min(32,Math.sqrt(L.n)*.55*Math.min(1.6,Math.sqrt(s/4.5)))));ctx.font=`700 ${sz}px Rajdhani,sans-serif`;
     try{ctx.letterSpacing=Math.round(sz*.18)+'px'}catch(e){}const w=ctx.measureText(nm).width;
     if(L.n*s*s*.866<w*sz*2.5)continue;if(placed.some(p=>(p[4]===L.a&&Math.hypot(p[0]-X,p[1]-Y)<450)||(Math.abs(p[0]-X)<(p[2]+w)/2+10&&Math.abs(p[1]-Y)<(p[3]+sz)/2+4)))continue;placed.push([X,Y,w,sz,L.a]);
-    const c=tcol(L.a);ctx.lineWidth=6;ctx.strokeStyle='#060b14d0';ctx.strokeText(nm,X,Y);ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=12;ctx.fillText(nm,X,Y);ctx.shadowBlur=0}
+    const c=tcol(L.a);ctx.lineWidth=6;ctx.strokeStyle='#060b14d0';ctx.strokeText(nm,X,Y);ctx.fillStyle=c;ctx.fillText(nm,X,Y)}
   try{ctx.letterSpacing='0px'}catch(e){}ctx.restore()}
 function scaleBar(s){const opts=[1,2,5,10,20,50];let f=opts[0];for(const o of opts)if(o*s<=160)f=o;const w=f*s,X=cw-w-210,Y=ch-52;
   ctx.save();ctx.strokeStyle=CV.ink;ctx.fillStyle=CV.ink;ctx.globalAlpha=.75;ctx.lineWidth=1;for(let i=0;i<4;i++){if(i%2===0)ctx.fillRect(X+i*w/4,Y,w/4,5);ctx.strokeRect(X+i*w/4,Y,w/4,5)}
   ctx.font='700 13px Rajdhani,sans-serif';ctx.textBaseline='middle';ctx.fillText(f+(f===1?' field':' fields'),X+w+8,Y+3);ctx.restore()}
 function paint(){raf=0;ctx.fillStyle=CV.ground;ctx.fillRect(0,0,cw,ch);if(!W)return;const s=V.s;
   if(s>=7){ctx.strokeStyle=CV.grid;ctx.lineWidth=1;ctx.fillStyle=CV.un;ctx.font='11px "Source Sans 3",sans-serif';const step=s>=20?5:10;
-    const xa=Math.floor((V.cx-cw/2/s)/step)*step,xb=V.cx+cw/2/s;for(let x=xa;x<=xb;x+=step){const X=(x-V.cx)*s+cw/2;ctx.beginPath();ctx.moveTo(X,0);ctx.lineTo(X,ch);ctx.stroke();if(!S.noText)ctx.fillText(x,X+2,ch-30)}
-    const rh=rowH(),ya=Math.floor((V.cy/rh-ch/2/s/rh)/step)*step,yb=(V.cy+ch/2/s)/rh;for(let y=ya;y<=yb;y+=step){const Y=(y*rh-V.cy)*s+ch/2;ctx.beginPath();ctx.moveTo(0,Y);ctx.lineTo(cw,Y);ctx.stroke();if(!S.noText)ctx.fillText(y,4,Y-2)}}
+    const xa=Math.floor((V.cx-cw/2/s)/step)*step,xb=V.cx+cw/2/s;for(let x=xa;x<=xb;x+=step){const X=(x-V.cx)*s+cw/2;ctx.beginPath();ctx.moveTo(X,0);ctx.lineTo(X,ch);ctx.stroke();if(S.showText)ctx.fillText(x,X+2,ch-30)}
+    const rh=rowH(),ya=Math.floor((V.cy/rh-ch/2/s/rh)/step)*step,yb=(V.cy+ch/2/s)/rh;for(let y=ya;y<=yb;y+=step){const Y=(y*rh-V.cy)*s+ch/2;ctx.beginPath();ctx.moveTo(0,Y);ctx.lineTo(cw,Y);ctx.stroke();if(S.showText)ctx.fillText(y,4,Y-2)}}
   drawTerr(s);
   const rh=rowH();
   for(const a of S.aop.areas){const c=AK[a.k][1];const[X0,Y0,X1,Y1]=arect(a);if(mode==='area'){ctx.fillStyle=c;for(const[hx,hy]of[[X0,Y0],[X1,Y0],[X0,Y1],[X1,Y1]])ctx.fillRect(hx-5,hy-5,10,10)}
     ctx.fillStyle=c+'22';ctx.fillRect(X0,Y0,X1-X0,Y1-Y0);ctx.strokeStyle=c;ctx.lineWidth=2;ctx.strokeRect(X0,Y0,X1-X0,Y1-Y0);ctx.fillStyle=c;ctx.font='700 12px "Source Sans 3",sans-serif';ctx.fillText(AK[a.k][0],X0+4,Y0-4)}
   if(box){ctx.setLineDash([6,4]);ctx.strokeStyle=AK[akind][1];ctx.lineWidth=2;ctx.strokeRect(box[0],box[1],box[2]-box[0],box[3]-box[1]);ctx.setLineDash([])}
   const pad=20;
+  // Ordinary castles are batched into one path per colour (much faster than one fill each); forts and cities go on top.
+  const batch=new Map(),forts=[];
   for(const h of W.H){const X=sx(h),Y=sy(h);if(X<-pad||Y<-pad||X>cw+pad||Y>ch+pad)continue;
-    const r=Math.max(h.o?1.3:.9,s*(h.t>=4?.62:h.t>=2?.5:h.o?.38:.3));ctx.fillStyle=color(h);
-    if(s<3&&h.t<2){ctx.fillRect(X-r,Y-r,r*2,r*2)}else if(h.t>=2){const c=ctx.fillStyle,d=r*1.15;ctx.shadowColor=c;ctx.shadowBlur=Math.min(14,4+s*.5);ctx.beginPath();ctx.moveTo(X,Y-d);ctx.lineTo(X+d,Y);ctx.lineTo(X,Y+d);ctx.lineTo(X-d,Y);ctx.closePath();ctx.fill();ctx.shadowBlur=0;
-      if(h.t>=4){ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(1,s*.06);const e=d+Math.max(2,s*.12);ctx.beginPath();ctx.moveTo(X,Y-e);ctx.lineTo(X+e,Y);ctx.lineTo(X,Y+e);ctx.lineTo(X-e,Y);ctx.closePath();ctx.stroke()}}
-    else{ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fill()}}
-  if(!S.noText&&s<30)allianceLabels(s);
-  if(s>=5){ctx.shadowColor=S.colors.me;ctx.shadowBlur=8;for(const h of mine)ring(h,S.colors.me,s*.62+2,Math.max(1.5,s*.08));ctx.shadowBlur=0}
+    const r=Math.max(h.o?1.3:.9,s*(h.t>=4?.62:h.t>=2?.5:h.o?.38:.3)),c=color(h);
+    if(h.t>=2){forts.push([h,X,Y,r,c]);continue}
+    let P=batch.get(c);if(!P)batch.set(c,P=new Path2D());if(s<3)P.rect(X-r,Y-r,r*2,r*2);else{P.moveTo(X+r,Y);P.arc(X,Y,r,0,7)}}
+  for(const[c,P]of batch){ctx.fillStyle=c;ctx.fill(P)}
+  for(const[h,X,Y,r,c]of forts){ctx.fillStyle=c;const d=r*1.15;if(s>=3){ctx.globalAlpha=.3;ctx.beginPath();ctx.arc(X,Y,d*1.7,0,7);ctx.fill();ctx.globalAlpha=1}ctx.beginPath();ctx.moveTo(X,Y-d);ctx.lineTo(X+d,Y);ctx.lineTo(X,Y+d);ctx.lineTo(X-d,Y);ctx.closePath();ctx.fill();
+    if(h.t>=4){ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(1,s*.06);const e=d+Math.max(2,s*.12);ctx.beginPath();ctx.moveTo(X,Y-e);ctx.lineTo(X+e,Y);ctx.lineTo(X,Y+e);ctx.lineTo(X-e,Y);ctx.closePath();ctx.stroke()}}
+  if(S.showText&&s<30)allianceLabels(s);
+  if(s>=5)for(const h of mine)ring(h,S.colors.me,s*.62+2,Math.max(1.5,s*.08));
   if(hiOwner)for(const h of W.H)if(h.o===hiOwner)ring(h,CV.ink,s*.6+3,1.5,[3,2]);
   for(const h of results)ring(h,CV.ink,Math.max(4,s*.55+3),1.5);
   for(const o of S.ops){const h=opH(o);if(!h||o.st==='done')continue;const X=sx(h),Y=sy(h),r=Math.max(6,s*.75+4);ctx.strokeStyle=S.colors.e;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.moveTo(X-r-4,Y);ctx.lineTo(X-r+4,Y);ctx.moveTo(X+r-4,Y);ctx.lineTo(X+r+4,Y);ctx.moveTo(X,Y-r-4);ctx.lineTo(X,Y-r+4);ctx.moveTo(X,Y+r-4);ctx.lineTo(X,Y+r+4);ctx.stroke();
@@ -498,10 +507,10 @@ function paint(){raf=0;ctx.fillStyle=CV.ground;ctx.fillRect(0,0,cw,ch);if(!W)ret
   if(sel){ring(sel,CV.ink,Math.max(7,s*.8+4),3)}
   if(hover&&hover!==sel)ring(hover,CV.ink,Math.max(6,s*.7+3),1.5);
   if(meas.length){ctx.strokeStyle=CV.ink;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(sx(meas[0]),sy(meas[0]));ctx.lineTo(sx(meas[1]||meas[0]),sy(meas[1]||meas[0]));ctx.stroke();for(const m of meas)ring(m,CV.ink,Math.max(7,s*.8+4),3)}
-  if(s>=34&&!S.noText){ctx.textAlign='center';const lab=PLAN?PLAN.label:new Map();for(const h of W.H){const X=sx(h),Y=sy(h);if(X<-50||Y<0||X>cw+50||Y>ch)continue;const ar=areaOf(h),l=lab.get(h.id);
+  if(s>=34&&S.showText){ctx.textAlign='center';const lab=PLAN?PLAN.label:new Map();for(const h of W.H){const X=sx(h),Y=sy(h);if(X<-50||Y<0||X>cw+50||Y>ch)continue;const ar=areaOf(h),l=lab.get(h.id);
       if(!(s>=48||ar||l))continue;if(!h.o&&s<60&&!l)continue;ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle=CV.panel;ctx.fillStyle=CV.ink;ctx.font='600 12px "Source Sans 3",sans-serif';const nm=hname(h).slice(0,Math.floor(s/6));ctx.strokeText(nm,X,Y-1);ctx.fillText(nm,X,Y-1);
       const t2=l?l[0]:fmt(h.p)+' pts';ctx.font=(l?'700 ':'')+'11px "Source Sans 3",sans-serif';ctx.strokeText(t2,X,Y+12);ctx.fillStyle=l?l[1]:CV.ink;ctx.fillText(t2,X,Y+12)}ctx.textAlign='start'}
-  if(!S.noText)scaleBar(s);
+  if(S.showText)scaleBar(s);
 }
 function pick(px,py){if(!W)return null;const wy=((py-ch/2)/V.s+V.cy)/rowH();let best=null,bd=1e9;
   for(let y=Math.round(wy)-1;y<=Math.round(wy)+1;y++){const wx=(px-cw/2)/V.s+V.cx-shift(y);for(let x=Math.round(wx)-1;x<=Math.round(wx)+1;x++){const h=W.XY.get(x+','+y);if(!h)continue;const d=Math.hypot(sx(h)-px,sy(h)-py);if(d<bd){bd=d;best=h}}}
@@ -556,7 +565,7 @@ function clickAt(px,py){const h=pick(px,py);
   sel=h;hiOwner=null;draw();renderCastle();if(h)tab('castle')}
 function showMeas(){const e=$('#meas');if(!meas.length){e.style.display='none';return}e.style.display='block';
   if(meas.length<2){e.innerHTML=`From <b>${esc(hname(meas[0]))}</b> (${meas[0].x}, ${meas[0].y}). Click a second castle.`;return}
-  const d=dist(meas[0],meas[1]);e.innerHTML=`<b>${esc(hname(meas[0]))}</b> → <b>${esc(hname(meas[1]))}</b><div class="big">${dstr(d)} fields</div><div class="times">${S.units.map(u=>`<span>${esc(u[0])}</span><b>${dur(d*u[1])}</b>`).join('')}</div>`}
+  const d=dist(meas[0],meas[1]);e.innerHTML=`<b>${esc(hname(meas[0]))}</b> → <b>${esc(hname(meas[1]))}</b><div class="big">${dstr(d)} fields</div><div class="times">${S.units.map((u,i)=>`<span>${esc(u[0])}</span><b>${dur(d*spd(i,meas[0]))}</b>`).join('')}</div><p class="mute" style="margin:4px 0 0;font-size:13px">${hasRes(meas[0])?'With '+resName(meas[0])+' (+5%)':'No '+resName(meas[0])}, from the first castle.</p>`}
 
 /* ---------- marks ---------- */
 function setMark(kind,id,m){undo.push(clone(S.marks));if(undo.length>50)undo.shift();$('#undo').disabled=false;if(m==='x'||!m)delete S.marks[kind][id];else S.marks[kind][id]=m;save();replan();draw();renderPaint();renderCastle();if(curTab==='find')runFind();if(curTab==='area')renderArea()}
@@ -591,12 +600,13 @@ function renderCastle(){const el=$('#p-castle');const h=sel;
    ${h.a?linkRow('Alliance',`l+k://alliance?${h.a}&${w}`):''}
   </dl>
   ${areaOf(h)&&h.o?`<div class="warn">In a ${esc(AK[areaOf(h).k][0].toLowerCase())} area${(()=>{const o=PLAN&&[...PLAN.caps,...PLAN.hards].find(o=>o.t===h);return o?': '+(o.k==='take'?'captured by ':'hard faked by ')+esc(o.x.p.nick)+(o.lock?' (locked)':''):''})()}.<br><label style="display:inline">Who hits it: </label>${lockSel(h)}</div>`:''}
+  ${h.o===String(S.me)?`<label class="ck"><input type="checkbox" id="cRes" ${hasRes(h)?'checked':''}> ${resName(h)} researched here (+5% speed)</label>`:''}
   <div class="row"><button class="b on" id="cOp">Add to ops</button><button class="b" id="cMeas">Measure from here</button>${h.o?'<button class="b" id="cHi">Show all their castles</button>':''}</div>
   ${h.o?`<h3>Mark ${esc(pname(h.o))}</h3>${seg('p',h.o,S.marks.p[h.o])}`:''}
   ${h.a?`<h3>Mark ${esc(aname(h.a))}</h3>${seg('a',h.a,S.marks.a[h.a])}`:''}
-  ${near.length?`<h3>From your nearest castles</h3><table><thead><tr><th>Castle</th><th>Fields</th><th>${esc(S.units[u]?.[0]||'')}</th></tr></thead><tbody>${near.map(([m,d])=>`<tr class="res" data-h="${esc(m.id)}"><td>${esc(hname(m))}</td><td>${dstr(d)}</td><td>${dur(d*spd(u))}</td></tr>`).join('')}</tbody></table>
+  ${near.length?`<h3>From your nearest castles</h3><table><thead><tr><th>Castle</th><th>Fields</th><th>${esc(S.units[u]?.[0]||'')}</th></tr></thead><tbody>${near.map(([m,d])=>`<tr class="res" data-h="${esc(m.id)}"><td>${esc(hname(m))}</td><td>${dstr(d)}</td><td>${dur(d*spd(u,m))}</td></tr>`).join('')}</tbody></table>
   <label for="cUnit">Unit for times</label><select id="cUnit">${S.units.map((x,i)=>`<option value="${i}" ${i==u?'selected':''}>${esc(x[0])}</option>`).join('')}</select>`:''}`;
-  $('#cOp').onclick=()=>addOp(h);$('#cMeas').onclick=()=>{setMode('meas');meas=[h];showMeas();draw()};
+  $('#cOp').onclick=()=>addOp(h);if($('#cRes'))$('#cRes').onchange=e=>{const def=h.t>=2?!!S.res.compass:!!S.res.map;if(e.target.checked===def)delete S.rs[h.id];else S.rs[h.id]=e.target.checked;save();showMeas();renderAll()};$('#cMeas').onclick=()=>{setMode('meas');meas=[h];showMeas();draw()};
   if($('#cHi'))$('#cHi').onclick=()=>{hiOwner=h.o;const L=W.H.filter(x=>x.o===h.o);fit(L.length>1?L:[h]);toast(L.length+' castles of '+pname(h.o))};
   if($('#cUnit'))$('#cUnit').onchange=e=>{S.unit=+e.target.value;save();renderCastle()};
 }
@@ -629,7 +639,7 @@ function runFind(){if(!W)return;const st=new Set($$('#fSt input:checked').map(i=
     let d=null,via=null;if(O.length){d=1e9;for(const o of O){const x=dist(o,h);if(x<d){d=x;via=o}}if(d>rad)continue}out.push([h,d,via])}
   out.sort((a,b)=>a[1]!=null?a[1]-b[1]:b[0].p-a[0].p);results=out.map(x=>x[0]);draw();
   if(!(from==='mine'&&!mine.length))$('#fCount').textContent=`${fmt(out.length)} castles match${out.length>150?', showing the nearest 150':''}.`;
-  $('#fList').innerHTML=out.slice(0,150).map(([h,d,via])=>`<li class="res" data-h="${esc(h.id)}"><span class="dot" style="background:${color(h)}"></span><span class="nm"><b>${esc(hname(h))}</b><small>${h.x}, ${h.y} · ${tname(h.t)} · ${fmt(h.p)} pts · ${h.o?esc(pname(h.o))+(h.a?' · '+esc(aname(h.a)):''):'free'}${d!=null?` · <b>${dstr(d)}</b> fields, ${dur(d*spd(S.unit))} from ${esc(hname(via))}`:''}</small></span><button class="b sm fo" data-h="${esc(h.id)}" aria-label="Add to ops">+ Op</button></li>`).join('');
+  $('#fList').innerHTML=out.slice(0,150).map(([h,d,via])=>`<li class="res" data-h="${esc(h.id)}"><span class="dot" style="background:${color(h)}"></span><span class="nm"><b>${esc(hname(h))}</b><small>${h.x}, ${h.y} · ${tname(h.t)} · ${fmt(h.p)} pts · ${h.o?esc(pname(h.o))+(h.a?' · '+esc(aname(h.a)):''):'free'}${d!=null?` · <b>${dstr(d)}</b> fields, ${dur(d*spd(S.unit,via))} from ${esc(hname(via))}`:''}</small></span><button class="b sm fo" data-h="${esc(h.id)}" aria-label="Add to ops">+ Op</button></li>`).join('');
   findOut=out}
 let findOut=[];
 ['#fSt','#fTy','#fMin','#fMax','#fFrom','#fRad','#fAl','#fName','#fProt'].forEach(s=>{$(s).addEventListener('input',runFind);$(s).addEventListener('change',runFind)});
@@ -643,7 +653,7 @@ const opH=o=>W&&(W.H.find(h=>h.id===o.h)||W.XY.get(o.x+','+o.y))||null;
 function addOp(h,quiet){if(S.ops.some(o=>o.h===h.id&&o.st!=='done')){if(!quiet)toast('Already in ops');return false}
   const n=nearestMine(h,1)[0];S.ops.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),h:h.id,name:hname(h),x:h.x,y:h.y,from:n?n[0].id:'',unit:S.unit,land:'',note:'',st:'planned',at:Date.now()});
   save();draw();if(!quiet){toast('Added '+hname(h)+' to ops');renderOps()}$('nav [data-tab=ops]').textContent='Ops ('+S.ops.filter(o=>o.st!=='done').length+')';return true}
-function opCalc(o){const h=opH(o),f=o.from&&W.H.find(x=>x.id===o.from);if(!h||!f)return null;const d=dist(f,h),m=d*spd(o.unit);const land=o.land?new Date(o.land):null;
+function opCalc(o){const h=opH(o),f=o.from&&W.H.find(x=>x.id===o.from);if(!h||!f)return null;const d=dist(f,h),m=d*spd(o.unit,f);const land=o.land?new Date(o.land):null;
   return{d,m,send:land?new Date(land-m*60000):null,now:new Date(Date.now()+m*60000)}}
 function renderOps(){$('nav [data-tab=ops]').textContent='Ops ('+S.ops.filter(o=>o.st!=='done').length+')';const el=$('#oList');if(!W)return;
   if(!S.ops.length){el.innerHTML='<p class="mute">No ops yet. Add targets from a castle\'s details or from Find.</p>';return}
@@ -726,7 +736,7 @@ function replan(){if(!W){PLAN=null;return}const Q=S.aop,ex=new Set(Q.ex),st=new 
   const ul=Q.team.filter(m=>!m.pid||!P_(m.pid)).length;PLAN.unmatched=ul}
 const landD=()=>S.aop.land?new Date(S.aop.land):null;
 function landAt(o){const l=landD();return l?new Date(l.getTime()+(o.lo||0)*1000):null}
-function sendAt(o){const m=o.d*spd(S.aop.unit),l=landAt(o);return{m,land:l,send:l?new Date(l-m*60000):null}}
+function sendAt(o){const m=o.d*spd(S.aop.unit,o.c),l=landAt(o);return{m,land:l,send:l?new Date(l-m*60000):null}}
 const hm=v=>{const m=/^(\d\d?):(\d\d)/.exec(v||'');return m?+m[1]*60+ +m[2]:null};
 function isNight(d){const sr=hm(S.aop.sunrise),ns=hm(S.aop.night);if(sr==null||!d)return false;const m=d.getHours()*60+d.getMinutes();if(ns==null)return m<sr;return ns<sr?(m>=ns&&m<sr):(m>=ns||m<sr)}
 const tshort=d=>d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -853,7 +863,7 @@ function renderSetup(){if(!W)return;$('#players').innerHTML=[...W.P.values()].so
   $('#sDist').value=S.dist;
   $('#sUnits').innerHTML=S.units.map((u,i)=>`<tr data-u="${i}"><td><input type="text" class="un" value="${esc(u[0])}" aria-label="Unit name"></td><td><input type="number" step="0.01" min="0.1" class="us" value="${esc(u[1])}" aria-label="Minutes per field"></td><td><button class="b sm ux" aria-label="Remove unit">✕</button></td></tr>`).join('');
   $('#sCols').innerHTML=[['me','Yours'],['my','My alliance'],['f','Friendly'],['e','Enemy'],['n','Neutral']].map(([k,l])=>`<label class="ck"><input type="color" data-c="${k}" value="${S.colors[k]}"> ${l}</label>`).join('');
-  $('#sAll').checked=!!S.colorAll;
+  $('#sAll').checked=!!S.colorAll;$('#sResMap').checked=!!S.res.map;$('#sResComp').checked=!!S.res.compass;
   $('#sData').textContent=`${fmt(W.H.length)} castles, ${fmt(W.P.size)} players, ${fmt(W.A.size)} alliances. Scan from ${W.scan?new Date(W.scan).toLocaleString():'an unknown time'} (${W.src}).`;setStore()}
 $('#sMe').addEventListener('change',e=>{const v=e.target.value.trim();const p=[...W.P.values()].find(p=>p.nick===v)||[...W.P.values()].find(p=>p.nick.toLowerCase().includes(v.toLowerCase()));if(p){S.me=p.id;calcMine();save();draw();renderSetup();renderCastle();toast('You are '+p.nick)}else toast('No player by that name')});
 $('#sDist').onchange=e=>{S.dist=e.target.value;save();draw();renderSetup();renderCastle();showMeas()};
@@ -862,6 +872,7 @@ $('#sUnits').addEventListener('click',e=>{if(!e.target.closest('.ux'))return;if(
 $('#sBaseU').onclick=()=>{S.units=clone(DEF.units);S.unit=0;if(S.aop.unit>=S.units.length)S.aop.unit=0;S.ops.forEach(o=>{if(o.unit>=S.units.length)o.unit=0});save();renderSetup();showMeas()};
 $('#sAddUnit').onclick=()=>{S.units.push(['New unit',10]);save();renderSetup()};
 $('#sCols').addEventListener('change',e=>{const k=e.target.dataset.c;if(k){S.colors[k]=e.target.value;readVars();save();draw();legend()}});
+$('#sResMap').onchange=e=>{S.res.map=e.target.checked;save();showMeas();renderAll()};$('#sResComp').onchange=e=>{S.res.compass=e.target.checked;save();showMeas();renderAll()};
 $('#sAll').onchange=e=>{S.colorAll=e.target.checked;save();draw()};
 $('#sFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const t=await f.text();const raw=/\.csv$/i.test(f.name)||!/^\s*[{[]/.test(t)?fromCSV(t,f.name):JSON.parse(t);ingest(raw,'loaded from '+f.name);try{await kv('scan',{raw,src:'loaded from '+f.name})}catch(x){}afterLoad();toast('Loaded '+fmt(W.H.length)+' castles')}catch(x){toast('Could not read that file: '+x.message)}e.target.value=''};
 $('#sReset').onclick=async()=>{try{await kv('scan',null)}catch(x){}await loadBuiltIn();afterLoad();toast('Back to the built-in scan')};
@@ -874,7 +885,7 @@ $$('.tb [data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $$('#brush [data-on]').forEach(b=>b.onclick=()=>{brush.on=b.dataset.on;$$('#brush [data-on]').forEach(x=>x.classList.toggle('on',x===b))});
 $$('#brushMark button').forEach(b=>b.onclick=e=>{e.stopPropagation();brush.m=b.dataset.m;$$('#brushMark button').forEach(x=>x.classList.toggle('on',x===b))});
 $('#zIn').onclick=()=>zoomAt(1.5,cw/2,ch/2);$('#zOut').onclick=()=>zoomAt(1/1.5,cw/2,ch/2);$('#zFit').onclick=()=>fit();
-const txtBtn=()=>$('#zTxt').setAttribute('aria-pressed',String(!S.noText));$('#zTxt').onclick=()=>{S.noText=!S.noText;txtBtn();save();draw()};
+const txtBtn=()=>$('#zTxt').setAttribute('aria-pressed',String(!!S.showText));$('#zTxt').onclick=()=>{S.showText=!S.showText;txtBtn();save();draw()};
 $('#zMe').onclick=()=>{if(mine.length)fit(mine);else{toast('Set who you are on Setup first');tab('setup')}};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){meas=[];showMeas();hiOwner=null;draw()}});
 function legend(){$('#legend').innerHTML=[['Yours',S.colors.me],['My alliance',S.colors.my],['Friendly',S.colors.f],['Enemy',S.colors.e],['Neutral',S.colors.n],['Unmarked',CV.un],['Free',CV.free]].map(([l,c])=>`<span><span class="dot" style="background:${c}"></span>${l}</span>`).join('')+'<span class="mute">● castle ⬢ fortress/city</span>'}
