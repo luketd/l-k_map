@@ -112,25 +112,32 @@ function index(snap) {
   const A = new Map(snap.Alliance.map(x => [String(x.id), x]));
   const H = new Map(snap.Habitat.map(x => [String(x.id), x]));
   const castles = new Map(), aCastles = new Map(), members = new Map();
+  // Forts (type 2) and cities (type 4) are counted on their own as well, per player and per alliance.
+  const pForts = new Map(), pCities = new Map(), aForts = new Map(), aCities = new Map();
+  const inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
   for (const h of snap.Habitat) if (h.player != null) {
-    const o = String(h.player); castles.set(o, (castles.get(o) || 0) + 1);
-    const a = P.get(o)?.alliance; if (a != null) aCastles.set(String(a), (aCastles.get(String(a)) || 0) + 1);
+    const o = String(h.player); inc(castles, o);
+    const a = P.get(o)?.alliance; if (a != null) inc(aCastles, String(a));
+    const t = +h.publicHabitatType || 0;
+    if (t === 2) { inc(pForts, o); if (a != null) inc(aForts, String(a)); }
+    if (t === 4) { inc(pCities, o); if (a != null) inc(aCities, String(a)); }
   }
   for (const x of snap.Player) if (x.alliance != null) members.set(String(x.alliance), (members.get(String(x.alliance)) || 0) + 1);
-  return { P, A, H, castles, aCastles, members };
+  return { P, A, H, castles, aCastles, members, pForts, pCities, aForts, aCities };
 }
 // history.enc: { players: {cols, rows}, alliances: {cols, rows}, world: {cols, rows} }, one row per item per day.
 function appendHistory(date, snap) {
   const f = p('history.enc');
   const H = fs.existsSync(f) ? decryptJson(key(), fs.readFileSync(f)) : {
     players: { cols: ['date', 'id', 'nick', 'points', 'rank', 'alliance', 'castles', 'vacation'], rows: [] },
-    alliances: { cols: ['date', 'id', 'name', 'points', 'rank', 'members', 'castles'], rows: [] },
+    alliances: { cols: ['date', 'id', 'name', 'points', 'rank', 'members', 'castles', 'forts', 'cities'], rows: [] },
     world: { cols: ['date', 'castles', 'owned', 'free', 'players', 'alliances', 'playerPoints'], rows: [] },
   };
   for (const t of Object.values(H)) t.rows = t.rows.filter(r => r[0] !== date);
+  if (!H.alliances.cols.includes('forts')) H.alliances.cols.push('forts', 'cities'); // older history files: earlier rows just lack these
   const I = index(snap);
   for (const x of snap.Player) H.players.rows.push([date, String(x.id), x.nick ?? '', +x.points || 0, +x.rank || 0, x.alliance != null ? String(x.alliance) : null, I.castles.get(String(x.id)) || 0, x.isOnVacation ? 1 : 0]);
-  for (const x of snap.Alliance) H.alliances.rows.push([date, String(x.id), x.name ?? '', +x.points || 0, +x.rank || 0, I.members.get(String(x.id)) || 0, I.aCastles.get(String(x.id)) || 0]);
+  for (const x of snap.Alliance) H.alliances.rows.push([date, String(x.id), x.name ?? '', +x.points || 0, +x.rank || 0, I.members.get(String(x.id)) || 0, I.aCastles.get(String(x.id)) || 0, I.aForts.get(String(x.id)) || 0, I.aCities.get(String(x.id)) || 0]);
   const free = snap.Habitat.filter(h => h.player == null).length;
   H.world.rows.push([date, snap.Habitat.length, snap.Habitat.length - free, free, snap.Player.length, snap.Alliance.length, snap.Player.reduce((s, x) => s + (+x.points || 0), 0)]);
   fs.writeFileSync(f, encryptJson(key(), H));
@@ -144,15 +151,16 @@ export function diff(prev, cur) {
     const pl = I.P.get(String(pid)); const al = pl && pl.alliance != null ? I.A.get(String(pl.alliance)) : null;
     return `${pl ? pl.nick : 'player ' + pid}${al ? ` [${al.name}]` : ''}`;
   };
+  const allianceOf = (I, pid) => { const pl = pid == null ? null : I.P.get(String(pid)); const al = pl && pl.alliance != null ? I.A.get(String(pl.alliance)) : null; return al ? { id: String(al.id), name: al.name } : null; };
   const out = { from: prev.scanStarted, to: cur.scanStarted, conquered: [], claimed: [], abandoned: [], newCastles: [], goneCastles: [],
     players: { new: [], gone: [], allianceMoves: [], gainers: [], losers: [] }, alliances: [] };
   for (const h of cur.Habitat) {
     const o = A0.H.get(String(h.id));
-    const c = { id: h.id, name: h.name || '', x: h.mapX, y: h.mapY, points: h.points };
+    const c = { id: h.id, name: h.name || '', x: h.mapX, y: h.mapY, points: h.points, t: +h.publicHabitatType || 0 };
     if (!o) { out.newCastles.push({ ...c, owner: who(A1, h.player) }); continue; }
     const a = o.player == null ? null : String(o.player), b = h.player == null ? null : String(h.player);
     if (a === b) continue;
-    const row = { ...c, from: who(A0, a), to: who(A1, b) };
+    const row = { ...c, from: who(A0, a), to: who(A1, b), fromAlliance: allianceOf(A0, a), toAlliance: allianceOf(A1, b) };
     if (a && b) out.conquered.push(row); else if (b) out.claimed.push(row); else out.abandoned.push(row);
   }
   for (const h of prev.Habitat) if (!A1.H.has(String(h.id))) out.goneCastles.push({ id: h.id, name: h.name || '', x: h.mapX, y: h.mapY, owner: who(A0, h.player) });
@@ -163,7 +171,9 @@ export function diff(prev, cur) {
     if (String(o.alliance ?? '') !== String(x.alliance ?? ''))
       out.players.allianceMoves.push({ id: x.id, nick: x.nick, from: A0.A.get(String(o.alliance))?.name || (o.alliance == null ? 'none' : o.alliance), to: A1.A.get(String(x.alliance))?.name || (x.alliance == null ? 'none' : x.alliance) });
     const dp = (+x.points || 0) - (+o.points || 0), dc = castles - (A0.castles.get(String(x.id)) || 0);
-    if (dp || dc) (dp >= 0 ? out.players.gainers : out.players.losers).push({ id: x.id, nick: x.nick, points: x.points, dPoints: dp, castles, dCastles: dc });
+    const k = String(x.id), forts = A1.pForts.get(k) || 0, cities = A1.pCities.get(k) || 0;
+    const dF = forts - (A0.pForts.get(k) || 0), dCi = cities - (A0.pCities.get(k) || 0);
+    if (dp || dc || dF || dCi) (dp >= 0 ? out.players.gainers : out.players.losers).push({ id: x.id, nick: x.nick, points: x.points, dPoints: dp, castles, dCastles: dc, forts, dForts: dF, cities, dCities: dCi });
   }
   for (const o of prev.Player) if (!A1.P.has(String(o.id))) out.players.gone.push({ id: o.id, nick: o.nick, points: o.points });
   out.players.gainers.sort((a, b) => b.dPoints - a.dPoints);
@@ -173,7 +183,9 @@ export function diff(prev, cur) {
     const a = A0.A.get(id), b = A1.A.get(id);
     out.alliances.push({ id, name: (b || a).name, points: b?.points ?? 0, dPoints: (b?.points ?? 0) - (a?.points ?? 0), rank: b?.rank ?? null, dRank: a && b ? (a.rank - b.rank) : null,
       members: A1.members.get(id) || 0, dMembers: (A1.members.get(id) || 0) - (A0.members.get(id) || 0),
-      castles: A1.aCastles.get(id) || 0, dCastles: (A1.aCastles.get(id) || 0) - (A0.aCastles.get(id) || 0), status: !a ? 'new' : !b ? 'gone' : '' });
+      castles: A1.aCastles.get(id) || 0, dCastles: (A1.aCastles.get(id) || 0) - (A0.aCastles.get(id) || 0),
+      forts: A1.aForts.get(id) || 0, dForts: (A1.aForts.get(id) || 0) - (A0.aForts.get(id) || 0),
+      cities: A1.aCities.get(id) || 0, dCities: (A1.aCities.get(id) || 0) - (A0.aCities.get(id) || 0), status: !a ? 'new' : !b ? 'gone' : '' });
   }
   out.alliances.sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
   return out;

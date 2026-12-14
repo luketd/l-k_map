@@ -6,30 +6,29 @@
 <title>USA 25 war map</title>
 <meta name="claude:search" content="An interactive world map for a Lords and Knights game world, plotting every castle from a scan. You paint alliances and players as friendly, enemy or neutral, filter targets, measure travel times, draw take and fake areas that are split into per-player orders, and keep an operations list with notes. Dark strategy war-room map with a side panel of tools, like a game map planner or attack planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#efe7d6,#131915);--panel:light-dark(#f8f3e8,#1b231e);--ink:light-dark(#1d1a14,#ece5d3);--mute:light-dark(#6a6252,#a39d8d);
---line:light-dark(#d8ccb2,#2d3832);--ground:light-dark(#e2d7bf,#0d120f);--grid:light-dark(#d3c6a8,#1a231d);--free:light-dark(#b5aa90,#39413a);--un:light-dark(#6f6857,#b4ad9c);
---acc:#b5302a;--btn:light-dark(#ebe2cf,#25302a);--btnon:light-dark(#1d1a14,#ece5d3);--btnonink:light-dark(#f8f3e8,#1b231e)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;
+--bg:#070c16;--panel:#0b1322;--ink:#e6eefc;--mute:#8596b3;
+--line:#1e2c45;--ground:#060b14;--grid:#14203a;--free:#2a3650;--un:#7d8fb0;--terrun:#5b86d6;
+--acc:#ffb547;--btn:#111d33;--btnon:#ffb547;--btnonink:#1a1100}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;padding:10px 16px;border-bottom:1px solid var(--line)}
-h1{font:700 26px/1.05 Cinzel,serif;margin:0;letter-spacing:.02em}
+h1{font:700 26px/1.05 Rajdhani,sans-serif;margin:0;letter-spacing:.08em;text-transform:uppercase}
 header p{margin:0;color:var(--mute);font-size:14px}
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
 #mapwrap{position:relative;min-height:0;background:var(--ground);overflow:hidden;touch-action:none}
 canvas{display:block;width:100%;height:100%;cursor:crosshair}
 aside{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
 nav{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
-nav button{flex:1;border:0;background:none;color:var(--mute);font:600 15px "Source Sans 3",sans-serif;padding:12px 8px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button{flex:1;border:0;background:none;color:var(--mute);font:700 15px Rajdhani,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:12px 8px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
 nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
 .pane{flex:1;overflow-y:auto;padding:14px 16px 24px}
 .pane[hidden]{display:none}
-h2{font:700 19px/1.2 Cinzel,serif;margin:0 0 6px}
+h2{font:700 19px/1.2 Rajdhani,sans-serif;margin:0 0 6px}
 h3{font-size:15px;margin:18px 0 6px}
 .mute{color:var(--mute);font-size:14px}
 button,select,input,textarea{font:inherit;color:inherit}
@@ -69,7 +68,8 @@ a{color:inherit}
 code{font-size:13px;overflow-wrap:anywhere}
 .tb{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 .tb>*{pointer-events:auto}
-.tb .b{background:var(--panel);box-shadow:0 1px 3px #0003}
+.tb .b{background:var(--panel);box-shadow:0 2px 10px #0008}
+#zTxt[aria-pressed=false]{color:var(--mute);text-decoration:line-through}
 .tb .b.on{background:var(--btnon)}
 #brush{display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;gap:6px;flex-wrap:wrap;align-items:center;box-shadow:0 1px 3px #0003}
 #brush.show{display:flex}
@@ -127,6 +127,7 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
       <button class="b sm" id="zOut" aria-label="Zoom out">−</button>
       <button class="b sm" id="zFit">Whole world</button>
       <button class="b sm" id="zMe">My castles</button>
+      <button class="b sm" id="zTxt" aria-pressed="true" title="Show or hide names, grid numbers and the fields scale">Text</button>
       <div id="brush" role="group" aria-label="Paint brush">
         <span class="seg"><button data-on="a" class="on">Alliance</button><button data-on="p">Player</button></span>
         <span class="seg" id="brushMark"><button data-m="f" class="on">Friendly</button><button data-m="e">Enemy</button><button data-m="n">Neutral</button><button data-m="x">Clear</button></span>
@@ -301,9 +302,13 @@ const tname=t=>TYPES[t]||('Type '+t);
 const MARK={f:'Friendly',e:'Enemy',n:'Neutral',my:'My alliance'};
 const DEF={v:2,saved:0,me:'28',marks:{a:{'12':'f'},p:{}},ac:{},colors:{me:'#8e44d6',my:'#f0c419',f:'#2e9e4f',e:'#d8352a',n:'#8d9488'},colorAll:false,dist:'hex',unit:0,
  aop:{team:[],areas:[],ex:[],capMin:8000,capMax:15000,hfMin:5000,hfMax:10000,hfPer:1,fkMin:15,fkMax:30,ftMin:40000,ftMax:60000,fhMin:20000,fhMax:40000,ct:['0','2'],lock:{},offs:{take:0,hard:0,fake:0},win:60,sunrise:'09:31',night:'01:31',bdelay:10,snap:null,unit:0,land:'',st:['e','u'],skip:[],inc:[],pm:{},cap2hf:true},
- units:[['Spearman',11.67],['Swordsman',13.33],['Archer',8.33],['Crossbowman',10],['Armoured horseman',5],['Lancer horseman',6.67],['Handcart',13.33],['Oxcart',16.67],['Berserker',7],['Nordic archer',6.5],['Axe Rider',6]],ops:[]};
+ units:[['Spearman',11.0833],['Swordsman',12.6667],['Archer',7.9167],['Crossbowman',9.5],['Armoured horseman',4.75],['Lancer horseman',6.3333],['Handcart',12.6667],['Oxcart',15.8333],['Berserker',6.65],['Nordic archer',6.1833],['Axe Rider',5.7],['Ballista',7.1333],['Trebuchet',6.65]],uv:2,ops:[]};
 const clone=o=>JSON.parse(JSON.stringify(o));
-function merge(d){const s=Object.assign(clone(DEF),d||{});if(d&&!(d.v>=2)&&d.colors){d.colors.me=DEF.colors.me;d.colors.f=DEF.colors.f}s.v=2;s.marks=Object.assign({a:{},p:{}},s.marks||{});s.marks.a=s.marks.a||{};s.marks.p=s.marks.p||{};s.colors=Object.assign(clone(DEF.colors),s.colors||{});if(!Array.isArray(s.units)||!s.units.length)s.units=clone(DEF.units);if(!Array.isArray(s.ops))s.ops=[];s.ac=s.ac||{};s.aop=Object.assign(clone(DEF.aop),s.aop||{});for(const k of['team','areas','ex','st','skip','inc','ct'])if(!Array.isArray(s.aop[k]))s.aop[k]=clone(DEF.aop[k]);if(!s.aop.pm||typeof s.aop.pm!=='object')s.aop.pm={};for(const id of s.aop.skip)s.aop.pm[id]='skip';for(const id of s.aop.inc)s.aop.pm[id]='take';s.aop.skip=[];s.aop.inc=[];s.oplist=Array.isArray(s.oplist)&&s.oplist.length?s.oplist:[{id:'op1',name:'Op 1',aop:s.aop}];s.oplist.forEach(o=>o.aop=fixAop(o.aop));
+function merge(d){const s=Object.assign(clone(DEF),d||{});if(d&&!(d.v>=2)&&d.colors){d.colors.me=DEF.colors.me;d.colors.f=DEF.colors.f}s.v=2;s.marks=Object.assign({a:{},p:{}},s.marks||{});s.marks.a=s.marks.a||{};s.marks.p=s.marks.p||{};s.colors=Object.assign(clone(DEF.colors),s.colors||{});if(!Array.isArray(s.units)||!s.units.length)s.units=clone(DEF.units);
+  // Unit speeds measured in game (Dec 2026): units still on the old book speed move to the new one, and new units are added. Edited or added units are kept.
+  if(!(d&&d.uv>=2)){const OLD={Spearman:11.67,Swordsman:13.33,Archer:8.33,Crossbowman:10,'Armoured horseman':5,'Lancer horseman':6.67,Handcart:13.33,Oxcart:16.67,Berserker:7,'Nordic archer':6.5,'Axe Rider':6};
+    for(const u of s.units){const n=DEF.units.find(d=>d[0]===u[0]);if(n&&OLD[u[0]]===+u[1])u[1]=n[1]}
+    for(const n of DEF.units)if(!s.units.some(u=>u[0]===n[0]))s.units.push(clone(n));s.uv=2}if(!Array.isArray(s.ops))s.ops=[];s.ac=s.ac||{};s.aop=Object.assign(clone(DEF.aop),s.aop||{});for(const k of['team','areas','ex','st','skip','inc','ct'])if(!Array.isArray(s.aop[k]))s.aop[k]=clone(DEF.aop[k]);if(!s.aop.pm||typeof s.aop.pm!=='object')s.aop.pm={};for(const id of s.aop.skip)s.aop.pm[id]='skip';for(const id of s.aop.inc)s.aop.pm[id]='take';s.aop.skip=[];s.aop.inc=[];s.oplist=Array.isArray(s.oplist)&&s.oplist.length?s.oplist:[{id:'op1',name:'Op 1',aop:s.aop}];s.oplist.forEach(o=>o.aop=fixAop(o.aop));
   const cur=s.oplist.find(o=>o.id===s.opcur)||s.oplist[0];s.opcur=cur.id;s.aop=cur.aop;s.rosters=Array.isArray(s.rosters)?s.rosters:[];return s}
 function fixAop(a){a=Object.assign(clone(DEF.aop),a||{});for(const k of['team','areas','ex','st','skip','inc','ct'])if(!Array.isArray(a[k]))a[k]=clone(DEF.aop[k]);if(!a.pm||typeof a.pm!=='object')a.pm={};for(const id of a.skip)a.pm[id]='skip';for(const id of a.inc)a.pm[id]='take';a.skip=[];a.inc=[];
   if(!a.lock||typeof a.lock!=='object')a.lock={};a.offs=Object.assign({take:0,hard:0,fake:0},a.offs||{});if(!a.night)a.night='01:31';if(a.bdelay==null)a.bdelay=10;return a}
@@ -357,7 +362,7 @@ function status(h){if(!h.o)return'free';if(h.o===String(S.me))return'me';const p
 function hue(id){let x=0;for(const c of String(id))x=(x*31+c.charCodeAt(0))>>>0;return`hsl(${x%360} 55% 55%)`}
 let CV={};
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
-function readVars(){for(const k of['ground','grid','free','un','ink','panel']){probe.style.color='var(--'+k+')';CV[k]=getComputedStyle(probe).color||'#888'}
+function readVars(){for(const k of['ground','grid','free','un','ink','panel','terrun']){probe.style.color='var(--'+k+')';CV[k]=getComputedStyle(probe).color||'#888'}
   const r=document.documentElement.style;r.setProperty('--cf',S.colors.f);r.setProperty('--ce',S.colors.e);r.setProperty('--cn',S.colors.n)}
 function color(h){const s=status(h);if(s==='free')return CV.free;if(s==='me')return S.colors.me;if(S.marks.p[h.o]||s==='my')return S.colors[s];if(h.a&&S.ac[h.a])return S.ac[h.a];if(s!=='u')return S.colors[s];return S.colorAll&&h.a?hue(h.a):CV.un}
 
@@ -407,10 +412,68 @@ function resize(){const r=wrap.getBoundingClientRect(),dp=devicePixelRatio||1;cw
 const ro=new ResizeObserver(resize);ro.observe(wrap);
 function draw(){if(!raf)raf=requestAnimationFrame(paint)}
 function ring(h,col,r,w,dash){if(V.s>14)r=Math.min(r,V.s*.47);ctx.beginPath();ctx.setLineDash(dash||[]);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.arc(sx(h),sy(h),r,0,7);ctx.stroke();ctx.setLineDash([])}
+// ---- Territory: each map field goes to the alliance with the most castle influence nearby ----
+const TG=4;let TO=null,TV=null;
+function terrOwn(){const k=W.H.length+'|'+S.dist;if(TO&&TO.k===k&&TO.W===W)return TO;
+  const b=W.b,gx0=b.x0-TG-1,gy0=b.y0-TG-1,gw=b.x1-b.x0+2*TG+3,gh=b.y1-b.y0+2*TG+3,cell=new Int32Array(gw*gh);
+  const al=[],ai=new Map();W.H.forEach((h,i)=>{if(h.a){cell[(h.y-gy0)*gw+(h.x-gx0)]=i+1;if(!ai.has(h.a)){ai.set(h.a,al.length+1);al.push(h.a)}}});
+  const own=new Int16Array(gw*gh),sc=new Float32Array(al.length+1),rh=rowH();
+  for(let y=TG;y<gh-TG;y++)for(let x=TG;x<gw-TG;x++){const wy=y+gy0,cx=x+gx0+shift(wy),cy=wy*rh;sc.fill(0);let any=0;
+    for(let yy=y-TG;yy<=y+TG;yy++)for(let xx=x-TG;xx<=x+TG;xx++){const c=cell[yy*gw+xx];if(!c)continue;const h=W.H[c-1],dd=(rx(h)-cx)**2+(ry(h)-cy)**2;if(dd>TG*TG)continue;const q=ai.get(h.a);sc[q]+=(1+h.t)/(1+dd*.9);any=1}
+    if(!any)continue;let best=0,bv=.45;for(let q=1;q<sc.length;q++)if(sc[q]>bv){bv=sc[q];best=q}own[y*gw+x]=best}
+  // label spots: the middle of each sizeable patch of land
+  const seen=new Uint8Array(gw*gh),labels=[];
+  for(let i=0;i<own.length;i++){if(!own[i]||seen[i])continue;const q=own[i],comp=[i];seen[i]=1;
+    for(let j=0;j<comp.length;j++){const c=comp[j],x=c%gw,y=(c-x)/gw;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=gw||ny>=gh)continue;const n=ny*gw+nx;if(!seen[n]&&own[n]===q){seen[n]=1;comp.push(n)}}}
+    if(comp.length<60)continue;let best=comp[0],bv=-1;for(let j=0;j<comp.length;j+=3){const c=comp[j],x=c%gw,y=(c-x)/gw;let n=0;for(let dy=-6;dy<=6;dy+=2)for(let dx=-6;dx<=6;dx+=2){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<gw&&yy<gh&&own[yy*gw+xx]===q)n++}if(n>bv){bv=n;best=c}}
+    const x=best%gw,y=(best-x)/gw,wy=y+gy0;labels.push({a:al[q-1],n:comp.length,wx:x+gx0+shift(wy),wy:wy*rh})}
+  labels.sort((p,q)=>q.n-p.n);
+  return TO={k,W,gx0,gy0,gw,gh,own,al,labels}}
+function tcol(a){if(S.ac[a])return S.ac[a];const me=P_(String(S.me));if(me&&me.a===a)return S.colors.my;const m=S.marks.a[a];if(m)return S.colors[m];return S.colorAll?hue(a):(CV.terrun||'#5b86d6')}
+function terrPaint(){const O=terrOwn(),k=O.k+JSON.stringify([S.marks.a,S.ac,S.colors,S.colorAll,S.me]);if(TV&&TV.k===k&&TV.O===O)return TV;
+  const K=8,rh=rowH(),R=K/Math.sqrt(3)+.6,cols=O.al.map(tcol);
+  const x0=O.gx0-1,y0=O.gy0*rh-1,w=Math.ceil((O.gw+2)*K),h=Math.ceil((O.gh*rh+2)*K);
+  const f=document.createElement('canvas');f.width=w;f.height=h;const c=f.getContext('2d');
+  for(let i=0;i<O.own.length;i++){const q=O.own[i];if(!q)continue;const x=i%O.gw,y=(i-x)/O.gw,wy=y+O.gy0,X=(x+O.gx0+shift(wy)-x0)*K,Y=(wy*rh-y0)*K;c.fillStyle=cols[q-1];
+    if(S.dist==='line'){c.fillRect(X-K/2,Y-K/2,K,K)}else{c.beginPath();for(let v=0;v<6;v++){const an=Math.PI/6+v*Math.PI/3;c.lineTo(X+R*Math.cos(an),Y+R*Math.sin(an))}c.fill()}}
+  let g=null;try{g=document.createElement('canvas');g.width=w;g.height=h;const gc=g.getContext('2d');if(!('filter' in gc))throw 0;gc.filter='blur(9px)';gc.drawImage(f,0,0)}catch(e){g=null}
+  return TV={k,O,f,g,x0,y0,K,cols}}
+function drawTerr(s){const T=terrPaint(),O=T.O,rh=rowH();
+  const X=(T.x0-V.cx)*s+cw/2,Y=(T.y0-V.cy)*s+ch/2,w=T.f.width*s/T.K,h=T.f.height*s/T.K;
+  const fade=Math.min(1,Math.sqrt(12/s));ctx.save();ctx.globalAlpha=.17*Math.max(.6,fade);ctx.drawImage(T.f,X,Y,w,h);if(T.g){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.42*fade;ctx.drawImage(T.g,X,Y,w,h)}ctx.restore();
+  // faint field lattice when zoomed in
+  const yA=Math.max(0,Math.floor(((V.cy-ch/2/s)/rh)-O.gy0)-1),yB=Math.min(O.gh-1,Math.ceil(((V.cy+ch/2/s)/rh)-O.gy0)+1),xA=Math.max(0,Math.floor(V.cx-cw/2/s-O.gx0)-2),xB=Math.min(O.gw-1,Math.ceil(V.cx+cw/2/s-O.gx0)+2);
+  const R=s/Math.sqrt(3),hexy=S.dist!=='line';
+  const vx=(px,py,v)=>[px+R*Math.cos(Math.PI/6+v*Math.PI/3),py+R*Math.sin(Math.PI/6+v*Math.PI/3)];
+  if(s>=10&&hexy){ctx.strokeStyle='#ffffff0a';ctx.lineWidth=1;ctx.beginPath();for(let y=yA;y<=yB;y++)for(let x=xA;x<=xB;x++){const wy=y+O.gy0,px=(x+O.gx0+shift(wy)-V.cx)*s+cw/2,py=(wy*rh-V.cy)*s+ch/2;const p=vx(px,py,4);ctx.moveTo(...p);for(let v=5;v<11;v++)ctx.lineTo(...vx(px,py,v%6))}ctx.stroke()}
+  // borders between alliances, and around the edge of held land
+  const paths=new Map(),edge=new Path2D(),get=(x,y)=>x<0||y<0||x>=O.gw||y>=O.gh?0:O.own[y*O.gw+x];
+  for(let y=yA;y<=yB;y++){const wy=y+O.gy0,odd=shift(wy)>0;
+    const nb=hexy?(odd?[[1,0,5,0],[1,1,0,1],[0,1,1,2]]:[[1,0,5,0],[0,1,0,1],[-1,1,1,2]]):[[1,0,-1,-1],[0,1,-2,-2]];
+    for(let x=xA;x<=xB;x++){const q=get(x,y),px=(x+O.gx0+shift(wy)-V.cx)*s+cw/2,py=(wy*rh-V.cy)*s+ch/2;
+      for(const[dx,dy,va,vb]of nb){const q2=get(x+dx,y+dy);if(q===q2)continue;let p1,p2;
+        if(hexy){p1=vx(px,py,va);p2=vx(px,py,vb)}else if(va===-1){p1=[px+s/2,py-s/2];p2=[px+s/2,py+s/2]}else{p1=[px-s/2,py+s/2];p2=[px+s/2,py+s/2]}
+        if(q&&q2){const k=T.cols[q-1];let P=paths.get(k);if(!P)paths.set(k,P=new Path2D());P.moveTo(...p1);P.lineTo(...p2)}
+        const k=T.cols[(q||q2)-1];let P=paths.get(k+'e');if(!P)paths.set(k+'e',P=new Path2D());P.moveTo(...p1);P.lineTo(...p2)}}}
+  ctx.save();ctx.lineCap='round';
+  for(const[k,P]of paths){const e=k.endsWith('e'),c=e?k.slice(0,-1):k;ctx.strokeStyle=c;ctx.globalAlpha=.22;ctx.lineWidth=Math.min(7,Math.max(3,s*.25));ctx.stroke(P);ctx.globalAlpha=e?.75:.95;ctx.lineWidth=e?Math.min(2,Math.max(.8,s*.05)):Math.min(3,Math.max(1.4,s*.09));ctx.stroke(P)}
+  ctx.restore()}
+function allianceLabels(s){const O=terrOwn(),placed=[];ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+  for(const L of O.labels){const X=(L.wx-V.cx)*s+cw/2,Y=(L.wy-V.cy)*s+ch/2;if(X<30||Y<30||X>cw-30||Y>ch-30)continue;
+    const nm=aname(L.a).replace(/[^\p{L}\p{N} '&.\-]/gu,' ').replace(/\s+/g,' ').trim().toUpperCase();if(!nm)continue;
+    const sz=Math.round(Math.max(12,Math.min(32,Math.sqrt(L.n)*.55*Math.min(1.6,Math.sqrt(s/4.5)))));ctx.font=`700 ${sz}px Rajdhani,sans-serif`;
+    try{ctx.letterSpacing=Math.round(sz*.18)+'px'}catch(e){}const w=ctx.measureText(nm).width;
+    if(L.n*s*s*.866<w*sz*2.5)continue;if(placed.some(p=>(p[4]===L.a&&Math.hypot(p[0]-X,p[1]-Y)<450)||(Math.abs(p[0]-X)<(p[2]+w)/2+10&&Math.abs(p[1]-Y)<(p[3]+sz)/2+4)))continue;placed.push([X,Y,w,sz,L.a]);
+    const c=tcol(L.a);ctx.lineWidth=6;ctx.strokeStyle='#060b14d0';ctx.strokeText(nm,X,Y);ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=12;ctx.fillText(nm,X,Y);ctx.shadowBlur=0}
+  try{ctx.letterSpacing='0px'}catch(e){}ctx.restore()}
+function scaleBar(s){const opts=[1,2,5,10,20,50];let f=opts[0];for(const o of opts)if(o*s<=160)f=o;const w=f*s,X=cw-w-210,Y=ch-52;
+  ctx.save();ctx.strokeStyle=CV.ink;ctx.fillStyle=CV.ink;ctx.globalAlpha=.75;ctx.lineWidth=1;for(let i=0;i<4;i++){if(i%2===0)ctx.fillRect(X+i*w/4,Y,w/4,5);ctx.strokeRect(X+i*w/4,Y,w/4,5)}
+  ctx.font='700 13px Rajdhani,sans-serif';ctx.textBaseline='middle';ctx.fillText(f+(f===1?' field':' fields'),X+w+8,Y+3);ctx.restore()}
 function paint(){raf=0;ctx.fillStyle=CV.ground;ctx.fillRect(0,0,cw,ch);if(!W)return;const s=V.s;
   if(s>=7){ctx.strokeStyle=CV.grid;ctx.lineWidth=1;ctx.fillStyle=CV.un;ctx.font='11px "Source Sans 3",sans-serif';const step=s>=20?5:10;
-    const xa=Math.floor((V.cx-cw/2/s)/step)*step,xb=V.cx+cw/2/s;for(let x=xa;x<=xb;x+=step){const X=(x-V.cx)*s+cw/2;ctx.beginPath();ctx.moveTo(X,0);ctx.lineTo(X,ch);ctx.stroke();ctx.fillText(x,X+2,ch-30)}
-    const rh=rowH(),ya=Math.floor((V.cy/rh-ch/2/s/rh)/step)*step,yb=(V.cy+ch/2/s)/rh;for(let y=ya;y<=yb;y+=step){const Y=(y*rh-V.cy)*s+ch/2;ctx.beginPath();ctx.moveTo(0,Y);ctx.lineTo(cw,Y);ctx.stroke();ctx.fillText(y,4,Y-2)}}
+    const xa=Math.floor((V.cx-cw/2/s)/step)*step,xb=V.cx+cw/2/s;for(let x=xa;x<=xb;x+=step){const X=(x-V.cx)*s+cw/2;ctx.beginPath();ctx.moveTo(X,0);ctx.lineTo(X,ch);ctx.stroke();if(!S.noText)ctx.fillText(x,X+2,ch-30)}
+    const rh=rowH(),ya=Math.floor((V.cy/rh-ch/2/s/rh)/step)*step,yb=(V.cy+ch/2/s)/rh;for(let y=ya;y<=yb;y+=step){const Y=(y*rh-V.cy)*s+ch/2;ctx.beginPath();ctx.moveTo(0,Y);ctx.lineTo(cw,Y);ctx.stroke();if(!S.noText)ctx.fillText(y,4,Y-2)}}
+  drawTerr(s);
   const rh=rowH();
   for(const a of S.aop.areas){const c=AK[a.k][1];const[X0,Y0,X1,Y1]=arect(a);if(mode==='area'){ctx.fillStyle=c;for(const[hx,hy]of[[X0,Y0],[X1,Y0],[X0,Y1],[X1,Y1]])ctx.fillRect(hx-5,hy-5,10,10)}
     ctx.fillStyle=c+'22';ctx.fillRect(X0,Y0,X1-X0,Y1-Y0);ctx.strokeStyle=c;ctx.lineWidth=2;ctx.strokeRect(X0,Y0,X1-X0,Y1-Y0);ctx.fillStyle=c;ctx.font='700 12px "Source Sans 3",sans-serif';ctx.fillText(AK[a.k][0],X0+4,Y0-4)}
@@ -418,9 +481,11 @@ function paint(){raf=0;ctx.fillStyle=CV.ground;ctx.fillRect(0,0,cw,ch);if(!W)ret
   const pad=20;
   for(const h of W.H){const X=sx(h),Y=sy(h);if(X<-pad||Y<-pad||X>cw+pad||Y>ch+pad)continue;
     const r=Math.max(h.o?1.3:.9,s*(h.t>=4?.62:h.t>=2?.5:h.o?.38:.3));ctx.fillStyle=color(h);
-    if(s<3){ctx.fillRect(X-r,Y-r,r*2,r*2)}else if(h.t>=2){ctx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;ctx.lineTo(X+r*Math.cos(a),Y+r*Math.sin(a))}ctx.closePath();ctx.fill();if(h.t>=4){ctx.strokeStyle=CV.ink;ctx.lineWidth=Math.max(1,s*.07);ctx.stroke()}}
+    if(s<3&&h.t<2){ctx.fillRect(X-r,Y-r,r*2,r*2)}else if(h.t>=2){const c=ctx.fillStyle,d=r*1.15;ctx.shadowColor=c;ctx.shadowBlur=Math.min(14,4+s*.5);ctx.beginPath();ctx.moveTo(X,Y-d);ctx.lineTo(X+d,Y);ctx.lineTo(X,Y+d);ctx.lineTo(X-d,Y);ctx.closePath();ctx.fill();ctx.shadowBlur=0;
+      if(h.t>=4){ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(1,s*.06);const e=d+Math.max(2,s*.12);ctx.beginPath();ctx.moveTo(X,Y-e);ctx.lineTo(X+e,Y);ctx.lineTo(X,Y+e);ctx.lineTo(X-e,Y);ctx.closePath();ctx.stroke()}}
     else{ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fill()}}
-  if(s>=5)for(const h of mine)ring(h,S.colors.me,s*.62+2,Math.max(1.5,s*.08));
+  if(!S.noText&&s<30)allianceLabels(s);
+  if(s>=5){ctx.shadowColor=S.colors.me;ctx.shadowBlur=8;for(const h of mine)ring(h,S.colors.me,s*.62+2,Math.max(1.5,s*.08));ctx.shadowBlur=0}
   if(hiOwner)for(const h of W.H)if(h.o===hiOwner)ring(h,CV.ink,s*.6+3,1.5,[3,2]);
   for(const h of results)ring(h,CV.ink,Math.max(4,s*.55+3),1.5);
   for(const o of S.ops){const h=opH(o);if(!h||o.st==='done')continue;const X=sx(h),Y=sy(h),r=Math.max(6,s*.75+4);ctx.strokeStyle=S.colors.e;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.moveTo(X-r-4,Y);ctx.lineTo(X-r+4,Y);ctx.moveTo(X+r-4,Y);ctx.lineTo(X+r+4,Y);ctx.moveTo(X,Y-r-4);ctx.lineTo(X,Y-r+4);ctx.moveTo(X,Y+r-4);ctx.lineTo(X,Y+r+4);ctx.stroke();
@@ -433,9 +498,10 @@ function paint(){raf=0;ctx.fillStyle=CV.ground;ctx.fillRect(0,0,cw,ch);if(!W)ret
   if(sel){ring(sel,CV.ink,Math.max(7,s*.8+4),3)}
   if(hover&&hover!==sel)ring(hover,CV.ink,Math.max(6,s*.7+3),1.5);
   if(meas.length){ctx.strokeStyle=CV.ink;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(sx(meas[0]),sy(meas[0]));ctx.lineTo(sx(meas[1]||meas[0]),sy(meas[1]||meas[0]));ctx.stroke();for(const m of meas)ring(m,CV.ink,Math.max(7,s*.8+4),3)}
-  if(s>=34){ctx.textAlign='center';const lab=PLAN?PLAN.label:new Map();for(const h of W.H){const X=sx(h),Y=sy(h);if(X<-50||Y<0||X>cw+50||Y>ch)continue;const ar=areaOf(h),l=lab.get(h.id);
+  if(s>=34&&!S.noText){ctx.textAlign='center';const lab=PLAN?PLAN.label:new Map();for(const h of W.H){const X=sx(h),Y=sy(h);if(X<-50||Y<0||X>cw+50||Y>ch)continue;const ar=areaOf(h),l=lab.get(h.id);
       if(!(s>=48||ar||l))continue;if(!h.o&&s<60&&!l)continue;ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle=CV.panel;ctx.fillStyle=CV.ink;ctx.font='600 12px "Source Sans 3",sans-serif';const nm=hname(h).slice(0,Math.floor(s/6));ctx.strokeText(nm,X,Y-1);ctx.fillText(nm,X,Y-1);
       const t2=l?l[0]:fmt(h.p)+' pts';ctx.font=(l?'700 ':'')+'11px "Source Sans 3",sans-serif';ctx.strokeText(t2,X,Y+12);ctx.fillStyle=l?l[1]:CV.ink;ctx.fillText(t2,X,Y+12)}ctx.textAlign='start'}
+  if(!S.noText)scaleBar(s);
 }
 function pick(px,py){if(!W)return null;const wy=((py-ch/2)/V.s+V.cy)/rowH();let best=null,bd=1e9;
   for(let y=Math.round(wy)-1;y<=Math.round(wy)+1;y++){const wx=(px-cw/2)/V.s+V.cx-shift(y);for(let x=Math.round(wx)-1;x<=Math.round(wx)+1;x++){const h=W.XY.get(x+','+y);if(!h)continue;const d=Math.hypot(sx(h)-px,sy(h)-py);if(d<bd){bd=d;best=h}}}
@@ -808,6 +874,7 @@ $$('.tb [data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $$('#brush [data-on]').forEach(b=>b.onclick=()=>{brush.on=b.dataset.on;$$('#brush [data-on]').forEach(x=>x.classList.toggle('on',x===b))});
 $$('#brushMark button').forEach(b=>b.onclick=e=>{e.stopPropagation();brush.m=b.dataset.m;$$('#brushMark button').forEach(x=>x.classList.toggle('on',x===b))});
 $('#zIn').onclick=()=>zoomAt(1.5,cw/2,ch/2);$('#zOut').onclick=()=>zoomAt(1/1.5,cw/2,ch/2);$('#zFit').onclick=()=>fit();
+const txtBtn=()=>$('#zTxt').setAttribute('aria-pressed',String(!S.noText));$('#zTxt').onclick=()=>{S.noText=!S.noText;txtBtn();save();draw()};
 $('#zMe').onclick=()=>{if(mine.length)fit(mine);else{toast('Set who you are on Setup first');tab('setup')}};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){meas=[];showMeas();hiOwner=null;draw()}});
 function legend(){$('#legend').innerHTML=[['Yours',S.colors.me],['My alliance',S.colors.my],['Friendly',S.colors.f],['Enemy',S.colors.e],['Neutral',S.colors.n],['Unmarked',CV.un],['Free',CV.free]].map(([l,c])=>`<span><span class="dot" style="background:${c}"></span>${l}</span>`).join('')+'<span class="mute">● castle ⬢ fortress/city</span>'}
@@ -816,7 +883,7 @@ new MutationObserver(()=>{readVars();legend();draw()}).observe(document.document
 
 /* ---------- boot ---------- */
 function renderAll(){replan();if(curTab==='area')renderArea();renderCastle();renderPaint();renderOps();if(curTab==='find')runFind();if(curTab==='setup')renderSetup();legend();draw()}
-function afterLoad(){$('#loading').style.display='none';
+function afterLoad(){$('#loading').style.display='none';txtBtn();
   if(!P_(String(S.me))){/* keep choice but no castles */}
   $('#meta').textContent=`World ${W.world} · ${fmt(W.H.length)} castles · ${fmt(W.P.size)} players · ${fmt(W.A.size)} alliances · scan ${W.scan?new Date(W.scan).toLocaleString():'time unknown'}`;
   sel=null;results=[];fillAl();$('#players').innerHTML=[...W.P.values()].sort((a,b)=>a.rank-b.rank).map(p=>`<option value="${esc(p.nick)}">`).join('');renderAll();if(mine.length)fit(mine.length>1?mine:W.H);else fit();if(mine.length)V.s=Math.max(V.s/2.2,4),draw()}
