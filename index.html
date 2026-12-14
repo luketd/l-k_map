@@ -69,6 +69,16 @@ code{font-size:13px;overflow-wrap:anywhere}
 .tb{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 .tb>*{pointer-events:auto}
 .tb .b{background:var(--panel);box-shadow:0 2px 10px #0008}
+header p.hdr{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px}
+.b.pri{background:var(--acc);border-color:var(--acc);color:var(--btnonink);font-weight:700;text-decoration:none;display:inline-flex;align-items:center}
+.b.sm{min-height:34px;padding:4px 10px;font-size:14px}
+nav a.navlink{flex:1;display:flex;align-items:center;justify-content:center;color:var(--acc);font:700 15px Rajdhani,sans-serif;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;white-space:nowrap;padding:12px 8px;border-bottom:3px solid transparent}
+nav a.navlink:hover{border-bottom-color:var(--acc)}
+html:not(.viewonly) nav a.navlink{display:none}
+.viewonly nav [data-tab=find],.viewonly nav [data-tab=area],.viewonly nav [data-tab=ops],.viewonly nav [data-tab=setup],.viewonly #mMeas,.viewonly #mArea,.viewonly .full-only{display:none!important}
+#pick{position:absolute;inset:0;background:#060b14cc;display:grid;place-items:center;z-index:5}
+#pick .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px;width:min(420px,92%);box-shadow:0 20px 50px #000a}
+#pick h2{margin:0 0 4px}#pick .row{margin-top:12px}
 #zTxt[aria-pressed=false]{color:var(--mute);text-decoration:line-through}
 .tb .b.on{background:var(--btnon)}
 #brush{display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;gap:6px;flex-wrap:wrap;align-items:center;box-shadow:0 1px 3px #0003}
@@ -108,9 +118,9 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
 </head>
 <body>
 <header>
-  <h1>USA 25 war map</h1>
+  <h1 id="wTitle">USA 25 war map</h1>
   <p id="meta">Loading the world scan…</p>
-  <p style="margin-left:auto"><a href="changes.html" style="color:inherit;font-weight:600">Daily changes</a> · <a href="#" onclick="LKLock.lock();return false" style="color:inherit">Lock</a></p>
+  <p class="hdr"><button class="b sm" id="meBtn" title="Choose which player's castles are yours">You: pick player</button><a class="b sm pri" href="changes.html">Daily changes →</a><a href="#" onclick="LKLock.lock();return false" style="color:inherit">Lock</a></p>
 </header>
 <main>
   <div id="mapwrap">
@@ -143,6 +153,9 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
     <div id="coord">–</div>
     <div id="tip"></div>
     <div id="toast" role="status"></div>
+    <div id="pick" hidden><div class="card" role="dialog" aria-labelledby="pickH"><h2 id="pickH">Who are you?</h2><p class="mute" style="margin:0">Pick your player so "My castles", distances and your castle rings work. You can change it any time with the "You" button at the top.</p>
+      <label for="pickIn">Player name</label><input type="search" id="pickIn" list="players" placeholder="Start typing a name" autocomplete="off"><p class="mute" id="pickMsg" style="margin:6px 0 0;font-size:14px"></p>
+      <div class="row"><button class="b pri" id="pickOk">Show my castles</button><button class="b" id="pickSkip">Skip</button></div></div></div>
   </div>
   <aside>
     <nav role="tablist">
@@ -152,6 +165,7 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
       <button role="tab" data-tab="area" aria-selected="false">Area op</button>
       <button role="tab" data-tab="ops" aria-selected="false">Ops</button>
       <button role="tab" data-tab="setup" aria-selected="false">Setup</button>
+      <a class="navlink" href="changes.html">Changes</a>
     </nav>
     <section class="pane" id="p-castle"><h2>No castle selected</h2><p class="mute">Click a castle on the map, or use Find to search.</p></section>
     <section class="pane" id="p-paint" hidden>
@@ -299,11 +313,19 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('en-US');
-const WID=364, KEY='lk364-state';
+// World and access level come from the unlock screen (lk-unlock.js); ?w=<id> also works. World 364 (USA 25) keeps its old storage names.
+// They are only known once the unlock screen is done, so setWorld() runs again then (see the start-up code at the bottom).
+let WID=364,WNAME='USA 25',KEY='lk364-state',VIEWONLY=false;
+// View-only access shows the map, castle details, paint and daily changes; no ops, planning, measuring or send times.
+function setWorld(){const w=window.LKLock&&LKLock.world;WID=+(w&&w.id)||+new URLSearchParams(location.search).get('world')||364;
+  WNAME=(w&&w.name)||({364:'USA 25',356:'Americae XIV'})[WID]||'World '+WID;KEY='lk'+WID+'-state';VIEWONLY=!!(window.LKLock&&LKLock.role==='view');
+  document.documentElement.classList.toggle('viewonly',VIEWONLY);document.title=WNAME+' war map';
+  const q='?world='+WID;for(const a of document.querySelectorAll('a[href^="changes.html"]'))a.href='changes.html'+q}
+setWorld();
 const TYPES={0:'Castle',2:'Fortress',4:'City'};
 const tname=t=>TYPES[t]||('Type '+t);
 const MARK={f:'Friendly',e:'Enemy',n:'Neutral',my:'My alliance'};
-const DEF={v:2,saved:0,me:'28',marks:{a:{'12':'f'},p:{}},ac:{},colors:{me:'#8e44d6',my:'#f0c419',f:'#2e9e4f',e:'#d8352a',n:'#8d9488'},colorAll:false,dist:'hex',unit:0,
+const DEF={v:2,saved:0,me:'',marks:{a:{'12':'f'},p:{}},ac:{},colors:{me:'#8e44d6',my:'#f0c419',f:'#2e9e4f',e:'#d8352a',n:'#8d9488'},colorAll:false,dist:'hex',unit:0,
  aop:{team:[],areas:[],ex:[],capMin:8000,capMax:15000,hfMin:5000,hfMax:10000,hfPer:1,fkMin:15,fkMax:30,ftMin:40000,ftMax:60000,fhMin:20000,fhMax:40000,ct:['0','2'],lock:{},offs:{take:0,hard:0,fake:0},win:60,sunrise:'09:31',night:'01:31',bdelay:10,snap:null,unit:0,land:'',st:['e','u'],skip:[],inc:[],pm:{},cap2hf:true},
  units:[['Spearman',11.6667],['Swordsman',13.3333],['Archer',8.3333],['Crossbowman',10],['Armoured horseman',5],['Lancer horseman',6.6667],['Handcart',13.3333],['Oxcart',16.6667],['Berserker',7],['Nordic archer',6.5],['Axe Rider',6],['Ballista',7.5],['Trebuchet',7]],uv:3,res:{map:true,compass:true},rs:{},ops:[]};
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -319,7 +341,8 @@ function merge(d){const s=Object.assign(clone(DEF),d||{});if(d&&!(d.v>=2)&&d.col
 function fixAop(a){a=Object.assign(clone(DEF.aop),a||{});for(const k of['team','areas','ex','st','skip','inc','ct'])if(!Array.isArray(a[k]))a[k]=clone(DEF.aop[k]);if(!a.pm||typeof a.pm!=='object')a.pm={};for(const id of a.skip)a.pm[id]='skip';for(const id of a.inc)a.pm[id]='take';a.skip=[];a.inc=[];
   if(!a.lock||typeof a.lock!=='object')a.lock={};a.offs=Object.assign({take:0,hard:0,fake:0},a.offs||{});if(!a.night)a.night='01:31';if(a.bdelay==null)a.bdelay=10;return a}
 let S=merge(null);
-try{const l=localStorage.getItem(KEY);if(l)S=merge(JSON.parse(l))}catch(e){}
+function loadState(){S=merge(null);try{const l=localStorage.getItem(KEY);if(l)S=merge(JSON.parse(l))}catch(e){}}
+loadState();
 
 let W=null, mine=[], sel=null, hover=null, results=[], hiOwner=null, mode='sel', meas=[];
 const brush={on:'a',m:'f'}; const undo=[];
@@ -391,11 +414,11 @@ let db=null,dbRef=null,dbReady=false,saveT=null,storeMsg='Saved on this device. 
 function setStore(m){if(m)storeMsg=m;const e=$('#sStore');if(e)e.textContent=storeMsg}
 function save(){S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,700)}
 async function push(){if(!dbRef||!dbReady)return;try{await dbRef.set(clone(S));setStore('Saved to your Claude account, so it follows you to other devices.')}catch(e){setStore('Saved on this device only (account save failed).')}}
-(async()=>{try{
+async function startSync(){try{
   if(!window.claude||!claude.use){setStore('Saved on this device only.');return}
   db=await claude.use('db');const user=await claude.use('user');
   if(!db||!user){setStore('Saved on this device only (sign in to save to your account).');return}
-  const uid=await user.id();dbRef=db.doc('data/users/'+uid+'/state');
+  const uid=await user.id();dbRef=db.doc('data/users/'+uid+'/state'+(WID===364?'':'-'+WID));
   const t=setTimeout(()=>setStore('Saved on this device. Your account copy has not answered yet.'),10000);
   dbRef.onSnapshot(snap=>{
     if(snap.metadata&&snap.metadata.fromCache&&!snap.exists)return;
@@ -403,10 +426,10 @@ async function push(){if(!dbRef||!dbReady)return;try{await dbRef.set(clone(S));s
     if(snap.exists){const d=snap.data();if((d.saved||0)>(S.saved||0)){S=merge(clone(d));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}calcMine();readVars();renderAll()}}
     if(!(snap.metadata&&snap.metadata.fromCache)&&!dbReady){dbReady=true;setStore('Saved to your Claude account, so it follows you to other devices.');if(!snap.exists||(snap.data().saved||0)<(S.saved||0))push()}
   },()=>{clearTimeout(t);setStore('Saved on this device only.')});
-}catch(e){setStore('Saved on this device only.')}})();
+}catch(e){setStore('Saved on this device only.')}}
 
 /* scan storage on this device */
-function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('lk364',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('lk'+WID,1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function kv(k,v){const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction('kv',v===undefined?'readonly':'readwrite');const st=tx.objectStore('kv');const q=v===undefined?st.get(k):v===null?st.delete(k):st.put(v,k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 
 /* ---------- map ---------- */
@@ -480,7 +503,7 @@ function paint(){raf=0;ctx.fillStyle=CV.ground;ctx.fillRect(0,0,cw,ch);if(!W)ret
     const rh=rowH(),ya=Math.floor((V.cy/rh-ch/2/s/rh)/step)*step,yb=(V.cy+ch/2/s)/rh;for(let y=ya;y<=yb;y+=step){const Y=(y*rh-V.cy)*s+ch/2;ctx.beginPath();ctx.moveTo(0,Y);ctx.lineTo(cw,Y);ctx.stroke();if(S.showText)ctx.fillText(y,4,Y-2)}}
   drawTerr(s);
   const rh=rowH();
-  for(const a of S.aop.areas){const c=AK[a.k][1];const[X0,Y0,X1,Y1]=arect(a);if(mode==='area'){ctx.fillStyle=c;for(const[hx,hy]of[[X0,Y0],[X1,Y0],[X0,Y1],[X1,Y1]])ctx.fillRect(hx-5,hy-5,10,10)}
+  for(const a of VIEWONLY?[]:S.aop.areas){const c=AK[a.k][1];const[X0,Y0,X1,Y1]=arect(a);if(mode==='area'){ctx.fillStyle=c;for(const[hx,hy]of[[X0,Y0],[X1,Y0],[X0,Y1],[X1,Y1]])ctx.fillRect(hx-5,hy-5,10,10)}
     ctx.fillStyle=c+'22';ctx.fillRect(X0,Y0,X1-X0,Y1-Y0);ctx.strokeStyle=c;ctx.lineWidth=2;ctx.strokeRect(X0,Y0,X1-X0,Y1-Y0);ctx.fillStyle=c;ctx.font='700 12px "Source Sans 3",sans-serif';ctx.fillText(AK[a.k][0],X0+4,Y0-4)}
   if(box){ctx.setLineDash([6,4]);ctx.strokeStyle=AK[akind][1];ctx.lineWidth=2;ctx.strokeRect(box[0],box[1],box[2]-box[0],box[3]-box[1]);ctx.setLineDash([])}
   const pad=20;
@@ -497,18 +520,18 @@ function paint(){raf=0;ctx.fillStyle=CV.ground;ctx.fillRect(0,0,cw,ch);if(!W)ret
   if(s>=5)for(const h of mine)ring(h,S.colors.me,s*.62+2,Math.max(1.5,s*.08));
   if(hiOwner)for(const h of W.H)if(h.o===hiOwner)ring(h,CV.ink,s*.6+3,1.5,[3,2]);
   for(const h of results)ring(h,CV.ink,Math.max(4,s*.55+3),1.5);
-  for(const o of S.ops){const h=opH(o);if(!h||o.st==='done')continue;const X=sx(h),Y=sy(h),r=Math.max(6,s*.75+4);ctx.strokeStyle=S.colors.e;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.moveTo(X-r-4,Y);ctx.lineTo(X-r+4,Y);ctx.moveTo(X+r-4,Y);ctx.lineTo(X+r+4,Y);ctx.moveTo(X,Y-r-4);ctx.lineTo(X,Y-r+4);ctx.moveTo(X,Y+r-4);ctx.lineTo(X,Y+r+4);ctx.stroke();
+  if(!VIEWONLY)for(const o of S.ops){const h=opH(o);if(!h||o.st==='done')continue;const X=sx(h),Y=sy(h),r=Math.max(6,s*.75+4);ctx.strokeStyle=S.colors.e;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.moveTo(X-r-4,Y);ctx.lineTo(X-r+4,Y);ctx.moveTo(X+r-4,Y);ctx.lineTo(X+r+4,Y);ctx.moveTo(X,Y-r-4);ctx.lineTo(X,Y-r+4);ctx.moveTo(X,Y+r-4);ctx.lineTo(X,Y+r+4);ctx.stroke();
     const f=o.from&&W.H.find(x=>x.id===o.from);if(f&&o.st!=='done'){ctx.setLineDash([5,4]);ctx.strokeStyle=S.colors.e;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx(f),sy(f));ctx.lineTo(X,Y);ctx.stroke();ctx.setLineDash([])}}
-  const FX=focusP&&PLAN&&PLAN.team.find(x=>x.p.id===focusP);
+  const FX=!VIEWONLY&&focusP&&PLAN&&PLAN.team.find(x=>x.p.id===focusP);
   if(FX){const col={take:'#c7302a',hard:'#d97a00',fake:'#138a9e'};for(const o of FX.orders){if(o.k==='fake')continue;ctx.strokeStyle=col[o.k];ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(sx(o.c),sy(o.c));ctx.lineTo(sx(o.t),sy(o.t));ctx.stroke();ctx.setLineDash([])}
     for(const c of FX.cs)ring(c,CV.ink,Math.max(5,s*.6+2),2.5);for(const o of FX.orders)ring(o.t,col[o.k],Math.max(o.k==='fake'?5:7,s*.75+4),o.k==='fake'?2:3.5)}
-  else if(PLAN){for(const c of PLAN.caps)ring(c.t,'#c7302a',Math.max(6,s*.7+3),3);for(const t of PLAN.unCaps)ring(t,'#c7302a',Math.max(6,s*.7+3),2,[3,3]);
+  else if(PLAN&&!VIEWONLY){for(const c of PLAN.caps)ring(c.t,'#c7302a',Math.max(6,s*.7+3),3);for(const t of PLAN.unCaps)ring(t,'#c7302a',Math.max(6,s*.7+3),2,[3,3]);
     for(const t of PLAN.hardT)ring(t,'#d97a00',Math.max(6,s*.7+3),3);for(const t of PLAN.fakeT)ring(t,'#138a9e',Math.max(4,s*.55+2),2)}
   if(sel){ring(sel,CV.ink,Math.max(7,s*.8+4),3)}
   if(hover&&hover!==sel)ring(hover,CV.ink,Math.max(6,s*.7+3),1.5);
   if(meas.length){ctx.strokeStyle=CV.ink;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(sx(meas[0]),sy(meas[0]));ctx.lineTo(sx(meas[1]||meas[0]),sy(meas[1]||meas[0]));ctx.stroke();for(const m of meas)ring(m,CV.ink,Math.max(7,s*.8+4),3)}
   if(s>=34){ctx.textAlign='center'; // castle names and points show whenever zoomed in close, whatever the Text button says
-  const lab=PLAN?PLAN.label:new Map();for(const h of W.H){const X=sx(h),Y=sy(h);if(X<-50||Y<0||X>cw+50||Y>ch)continue;const ar=areaOf(h),l=lab.get(h.id);
+  const lab=PLAN&&!VIEWONLY?PLAN.label:new Map();for(const h of W.H){const X=sx(h),Y=sy(h);if(X<-50||Y<0||X>cw+50||Y>ch)continue;const ar=areaOf(h),l=lab.get(h.id);
       if(!h.o&&s<60&&!l)continue;ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle=CV.panel;ctx.fillStyle=CV.ink;ctx.font='600 12px "Source Sans 3",sans-serif';const nm=[...hname(h)].slice(0,Math.floor(s/5)).join('');ctx.strokeText(nm,X,Y-1);ctx.fillText(nm,X,Y-1);
       const t2=l?l[0]:fmt(h.p)+' pts';ctx.font=(l?'700 ':'')+'11px "Source Sans 3",sans-serif';ctx.strokeText(t2,X,Y+12);ctx.fillStyle=l?l[1]:CV.ink;ctx.fillText(t2,X,Y+12)}ctx.textAlign='start'}
   if(S.showText)scaleBar(s);
@@ -601,11 +624,11 @@ function renderCastle(){const el=$('#p-castle');const h=sel;
    ${h.a?linkRow('Alliance',`l+k://alliance?${h.a}&${w}`):''}
   </dl>
   ${areaOf(h)&&h.o?`<div class="warn">In a ${esc(AK[areaOf(h).k][0].toLowerCase())} area${(()=>{const o=PLAN&&[...PLAN.caps,...PLAN.hards].find(o=>o.t===h);return o?': '+(o.k==='take'?'captured by ':'hard faked by ')+esc(o.x.p.nick)+(o.lock?' (locked)':''):''})()}.<br><label style="display:inline">Who hits it: </label>${lockSel(h)}</div>`:''}
-  ${h.o===String(S.me)?`<label class="ck"><input type="checkbox" id="cRes" ${hasRes(h)?'checked':''}> ${resName(h)} researched here (+5% speed)</label>`:''}
-  <div class="row"><button class="b on" id="cOp">Add to ops</button><button class="b" id="cMeas">Measure from here</button>${h.o?'<button class="b" id="cHi">Show all their castles</button>':''}</div>
+  ${h.o===String(S.me)&&!VIEWONLY?`<label class="ck"><input type="checkbox" id="cRes" ${hasRes(h)?'checked':''}> ${resName(h)} researched here (+5% speed)</label>`:''}
+  <div class="row"><button class="b on full-only" id="cOp">Add to ops</button><button class="b full-only" id="cMeas">Measure from here</button>${h.o?'<button class="b" id="cHi">Show all their castles</button>':''}</div>
   ${h.o?`<h3>Mark ${esc(pname(h.o))}</h3>${seg('p',h.o,S.marks.p[h.o])}`:''}
   ${h.a?`<h3>Mark ${esc(aname(h.a))}</h3>${seg('a',h.a,S.marks.a[h.a])}`:''}
-  ${near.length?`<h3>From your nearest castles</h3><table><thead><tr><th>Castle</th><th>Fields</th><th>${esc(S.units[u]?.[0]||'')}</th></tr></thead><tbody>${near.map(([m,d])=>`<tr class="res" data-h="${esc(m.id)}"><td>${esc(hname(m))}</td><td>${dstr(d)}</td><td>${dur(d*spd(u,m))}</td></tr>`).join('')}</tbody></table>
+  ${near.length&&!VIEWONLY?`<h3>From your nearest castles</h3><table><thead><tr><th>Castle</th><th>Fields</th><th>${esc(S.units[u]?.[0]||'')}</th></tr></thead><tbody>${near.map(([m,d])=>`<tr class="res" data-h="${esc(m.id)}"><td>${esc(hname(m))}</td><td>${dstr(d)}</td><td>${dur(d*spd(u,m))}</td></tr>`).join('')}</tbody></table>
   <label for="cUnit">Unit for times</label><select id="cUnit">${S.units.map((x,i)=>`<option value="${i}" ${i==u?'selected':''}>${esc(x[0])}</option>`).join('')}</select>`:''}`;
   $('#cOp').onclick=()=>addOp(h);if($('#cRes'))$('#cRes').onchange=e=>{const def=h.t>=2?!!S.res.compass:!!S.res.map;if(e.target.checked===def)delete S.rs[h.id];else S.rs[h.id]=e.target.checked;save();showMeas();renderAll()};$('#cMeas').onclick=()=>{setMode('meas');meas=[h];showMeas();draw()};
   if($('#cHi'))$('#cHi').onclick=()=>{hiOwner=h.o;const L=W.H.filter(x=>x.o===h.o);fit(L.length>1?L:[h]);toast(L.length+' castles of '+pname(h.o))};
@@ -856,8 +879,8 @@ $('#plCopy').onclick=()=>{const P=PLAN;if(!P||!P.team.length){toast('Add your te
 $('#plOps').onclick=()=>{let n=0;for(const o of PLAN?PLAN.caps:[]){if(S.ops.some(x=>x.h===o.t.id&&x.st!=='done'))continue;S.ops.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),h:o.t.id,name:hname(o.t),x:o.t.x,y:o.t.y,from:o.c.o===String(S.me)?o.c.id:'',unit:S.aop.unit,land:S.aop.land,note:'Capture: '+o.x.p.nick+', '+fmt(o.n)+' troops from '+hname(o.c),st:'planned',at:Date.now()});n++}save();draw();renderOps();toast(n+' captures added to Ops')};
 $$('#areaKind button').forEach(b=>b.onclick=()=>{akind=b.dataset.ak;$$('#areaKind button').forEach(x=>x.classList.toggle('on',x===b));$('#areaHint').textContent=akind==='erase'?'Click inside an area to remove it.':'Drag to draw. Drag inside a box to move it, or a corner to resize it. Right-drag or two fingers to pan.'});
 
-try{const so=JSON.parse(localStorage.getItem('lk364-secs')||'null');if(so)$$('details.sec').forEach(d=>{if(d.dataset.sec in so)d.open=so[d.dataset.sec]})}catch(e){}
-$$('details.sec').forEach(d=>d.addEventListener('toggle',()=>{const so={};$$('details.sec').forEach(x=>so[x.dataset.sec]=x.open);try{localStorage.setItem('lk364-secs',JSON.stringify(so))}catch(e){}}));
+try{const so=JSON.parse(localStorage.getItem('lk'+WID+'-secs')||'null');if(so)$$('details.sec').forEach(d=>{if(d.dataset.sec in so)d.open=so[d.dataset.sec]})}catch(e){}
+$$('details.sec').forEach(d=>d.addEventListener('toggle',()=>{const so={};$$('details.sec').forEach(x=>so[x.dataset.sec]=x.open);try{localStorage.setItem('lk'+WID+'-secs',JSON.stringify(so))}catch(e){}}));
 /* ---------- setup ---------- */
 function renderSetup(){if(!W)return;$('#players').innerHTML=[...W.P.values()].sort((a,b)=>a.rank-b.rank).map(p=>`<option value="${esc(p.nick)}">`).join('');
   const me=P_(String(S.me));$('#sMe').value=me?me.nick:'';$('#sMeInfo').textContent=me?`${mine.length} castles · rank ${me.rank} · ${fmt(me.points)} pts${me.a?' · '+aname(me.a):''}`:'Pick your player so the map knows your castles.';
@@ -866,7 +889,7 @@ function renderSetup(){if(!W)return;$('#players').innerHTML=[...W.P.values()].so
   $('#sCols').innerHTML=[['me','Yours'],['my','My alliance'],['f','Friendly'],['e','Enemy'],['n','Neutral']].map(([k,l])=>`<label class="ck"><input type="color" data-c="${k}" value="${S.colors[k]}"> ${l}</label>`).join('');
   $('#sAll').checked=!!S.colorAll;$('#sResMap').checked=!!S.res.map;$('#sResComp').checked=!!S.res.compass;
   $('#sData').textContent=`${fmt(W.H.length)} castles, ${fmt(W.P.size)} players, ${fmt(W.A.size)} alliances. Scan from ${W.scan?new Date(W.scan).toLocaleString():'an unknown time'} (${W.src}).`;setStore()}
-$('#sMe').addEventListener('change',e=>{const v=e.target.value.trim();const p=[...W.P.values()].find(p=>p.nick===v)||[...W.P.values()].find(p=>p.nick.toLowerCase().includes(v.toLowerCase()));if(p){S.me=p.id;calcMine();save();draw();renderSetup();renderCastle();toast('You are '+p.nick)}else toast('No player by that name')});
+$('#sMe').addEventListener('change',e=>{setTimeout(meLabel,0);const v=e.target.value.trim();const p=[...W.P.values()].find(p=>p.nick===v)||[...W.P.values()].find(p=>p.nick.toLowerCase().includes(v.toLowerCase()));if(p){S.me=p.id;calcMine();save();draw();renderSetup();renderCastle();toast('You are '+p.nick)}else toast('No player by that name')});
 $('#sDist').onchange=e=>{S.dist=e.target.value;save();draw();renderSetup();renderCastle();showMeas()};
 $('#sUnits').addEventListener('change',e=>{const r=e.target.closest('[data-u]');if(!r)return;const u=S.units[+r.dataset.u];if(e.target.matches('.un'))u[0]=e.target.value;if(e.target.matches('.us'))u[1]=Math.max(.1,+e.target.value||10);save();showMeas()});
 $('#sUnits').addEventListener('click',e=>{if(!e.target.closest('.ux'))return;if(S.units.length<2)return;S.units.splice(+e.target.closest('[data-u]').dataset.u,1);S.unit=0;S.ops.forEach(o=>{if(o.unit>=S.units.length)o.unit=0});save();renderSetup()});
@@ -895,18 +918,28 @@ new MutationObserver(()=>{readVars();legend();draw()}).observe(document.document
 
 /* ---------- boot ---------- */
 function renderAll(){replan();if(curTab==='area')renderArea();renderCastle();renderPaint();renderOps();if(curTab==='find')runFind();if(curTab==='setup')renderSetup();legend();draw()}
-function afterLoad(){$('#loading').style.display='none';txtBtn();
+function meLabel(){const p=P_(String(S.me));$('#meBtn').textContent=p?'You: '+p.nick:'You: pick player'}
+function openPick(){const p=P_(String(S.me));$('#pickIn').value=p?p.nick:'';$('#pickMsg').textContent='';$('#pick').hidden=false;setTimeout(()=>$('#pickIn').focus(),0)}
+function choosePlayer(v){v=String(v||'').trim();if(!v)return false;const L=[...W.P.values()];const p=L.find(p=>p.nick===v)||L.find(p=>p.nick.toLowerCase()===v.toLowerCase())||L.find(p=>p.nick.toLowerCase().includes(v.toLowerCase()));
+  if(!p){$('#pickMsg').textContent='No player matches "'+v+'".';return false}S.me=p.id;calcMine();save();meLabel();renderAll();if(mine.length)fit(mine);$('#pick').hidden=true;return true}
+$('#meBtn').onclick=openPick;$('#pickOk').onclick=()=>choosePlayer($('#pickIn').value);$('#pickIn').onkeydown=e=>{if(e.key==='Enter')choosePlayer(e.target.value)};$('#pickSkip').onclick=()=>{$('#pick').hidden=true};
+function afterLoad(){$('#loading').style.display='none';txtBtn();$('#wTitle').textContent=WNAME+' war map';meLabel();if(!P_(String(S.me))&&!/^#\d+,\d+/.test(location.hash))openPick();
   if(!P_(String(S.me))){/* keep choice but no castles */}
   $('#meta').textContent=`World ${W.world} · ${fmt(W.H.length)} castles · ${fmt(W.P.size)} players · ${fmt(W.A.size)} alliances · scan ${W.scan?new Date(W.scan).toLocaleString():'time unknown'}`;
   sel=null;results=[];fillAl();$('#players').innerHTML=[...W.P.values()].sort((a,b)=>a.rank-b.rank).map(p=>`<option value="${esc(p.nick)}">`).join('');renderAll();if(mine.length)fit(mine.length>1?mine:W.H);else fit();if(mine.length)V.s=Math.max(V.s/2.2,4),draw();goHash()}
 // index.html#x,y (used by the changes page) opens the map on that spot and selects the castle there.
 function goHash(){const m=/^#(\d+),(\d+)/.exec(location.hash);if(!m||!W)return;const x=+m[1],y=+m[2],h=W.XY.get(x+','+y);
-  if(h){sel=h;hiOwner=null;center(h,36);renderCastle();tab('castle')}else{center({x,y},36);toast('No castle at '+x+', '+y+' in this scan')}}
+  const zoom=()=>{center(h||{x,y});V.s=44;draw()};zoom();requestAnimationFrame(zoom);setTimeout(zoom,300); // close enough for names and points; repeated in case the first layout pass moves the view
+  if(h){sel=h;hiOwner=null;renderCastle();tab('castle')}else toast('No castle at '+x+', '+y+' in this scan')}
 window.addEventListener('hashchange',goHash);
 async function latestScan(){const m=await LKLock.manifest();if(!m.latest)throw Error('No scans yet.');return {raw:await LKLock.fetchJson('snapshots/'+m.latest+'.enc'),date:m.latest}}
 async function loadBuiltIn(){const l=await latestScan();ingest(l.raw,'daily scan '+l.date)}
 readVars();legend();
-(async()=>{try{let st=null;try{st=await kv('scan')}catch(e){}
+(async()=>{try{
+  // Unlock first: that picks the world and the access level, and the saved settings belong to that world.
+  if(window.LKLock&&LKLock.unlock)await LKLock.unlock();
+  setWorld();loadState();calcMine();readVars();legend();startSync();
+  let st=null;try{st=await kv('scan')}catch(e){}
   let built=null;try{built=await latestScan()}catch(e){if(!st)throw e}
   // The daily job adds a new scan each day; a file loaded by hand is only kept while it is newer than that.
   if(st&&st.raw&&!(built&&(built.raw.scanStarted||'')>(st.raw.scanStarted||st.raw.serverTime||''))){try{ingest(st.raw,st.src)}catch(e){ingest(built.raw,'daily scan '+built.date)}}

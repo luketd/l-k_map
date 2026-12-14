@@ -40,13 +40,14 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mute{color:var(--mute)}
 tr:last-child td{border-bottom:0}
 .empty{color:var(--mute);margin:4px 0 0}
+.btn{background:var(--acc);color:#1a1100!important;border-radius:8px;padding:6px 12px;font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
 <header>
-  <h1>USA 25 daily changes</h1>
+  <h1 id="wTitle">Daily changes</h1>
   <p id="meta">Loading…</p>
-  <p style="margin-left:auto"><a href="index.html">War map</a> · <a href="#" onclick="LKLock.lock();return false">Lock</a></p>
+  <p style="margin-left:auto;display:flex;align-items:center;gap:12px"><a class="btn" id="mapLink" href="index.html">← War map</a><a href="#" onclick="LKLock.lock();return false">Lock</a></p>
 </header>
 <main>
   <nav role="tablist">
@@ -74,7 +75,8 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const fmt=n=>Number(n||0).toLocaleString('en-US');
 const sg=n=>n>0?`<span class="up">+${fmt(n)}</span>`:n<0?`<span class="down">−${fmt(-n)}</span>`:'<span class="mute">0</span>';
 // Coordinates open the war map on that castle; the small link opens the same spot in the game app.
-const coord=(x,y)=>`<a href="index.html#${x},${y}" style="color:inherit" title="Show on the war map">${x},${y}</a> <a href="l+k://coordinates?${x},${y}&364" class="mute" style="font-size:12px" title="Open in Lords and Knights">game</a>`;
+let WID=+new URLSearchParams(location.search).get('world')||364;
+const coord=(x,y)=>`<a href="index.html?world=${WID}#${x},${y}" style="color:inherit" title="Show on the war map">${x},${y}</a> <a href="l+k://coordinates?${x},${y}&${WID}" class="mute" style="font-size:12px" title="Open in Lords and Knights">game</a>`;
 let M=null, HIST=null; const cache=new Map();
 const TYPE=t=>t===4?'<span class="ty c">◆ City</span>':t===2?'<span class="ty f">◆ Fort</span>':'<span class="ty">Castle</span>';
 const plural=(n,one,many)=>`${fmt(n)} ${n===1?one:many}`;
@@ -183,7 +185,9 @@ $('#who').onchange=showPlayer;
 $('#day').onchange=e=>showDay(e.target.value);
 
 (async()=>{try{
-  M=await LKLock.manifest(); await LKLock.unlock();
+  await LKLock.unlock(); M=await LKLock.manifest();
+  const w=LKLock.world;if(w&&w.id)WID=+w.id;const wn=(w&&w.name)||({364:'USA 25',356:'Americae XIV'})[WID]||'World '+WID;
+  $('#wTitle').textContent=wn+' daily changes';document.title=wn+' daily changes';$('#mapLink').href='index.html?world='+WID;
   $('#meta').textContent=`Latest scan ${M.latest||'none yet'} · ${M.snapshots.length} days recorded`;
   const days=[...M.changes].reverse();
   if(!days.length){$('#dayOut').innerHTML='<p class="empty">Changes start after the second daily scan.</p>';return}
