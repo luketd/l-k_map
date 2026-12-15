@@ -1,0 +1,15 @@
+{
+ "world": 356,
+ "name": "Americae XIV",
+ "latest": "2026-12-14",
+ "snapshots": [
+  "2026-12-14"
+ ],
+ "changes": [],
+ "updated": "2026-12-15T00:14:54.685Z",
+ "lastScan": {
+  "started": "2026-12-15T00:10:25.325Z",
+  "finished": "2026-12-15T00:14:54.153Z",
+  "requests": 146
+ }
+}
