@@ -23,7 +23,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
 #mapwrap{position:relative;min-height:0;background:var(--ground);overflow:hidden;touch-action:none}
 canvas{display:block;width:100%;height:100%;cursor:crosshair}
 aside{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
-nav{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+nav{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav>*{flex:1 0 25%!important;box-sizing:border-box}
 nav button{flex:1;border:0;background:none;color:var(--mute);font:700 15px Rajdhani,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:12px 8px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
 nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
 .pane{flex:1;overflow-y:auto;padding:14px 16px 24px}
@@ -122,6 +123,7 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
 /* Phones and narrow windows: the map fills the screen and the side panel becomes a bottom sheet (tabs always visible, tap a tab or the handle to open it). */
 .sheetbtn{display:none}
 @media(max-width:860px){
+  nav>#sheetBtn{flex:0 0 44px!important}nav>*:not(#sheetBtn){flex-basis:calc((100% - 44px)/4)!important}
   body{height:100dvh;overflow:hidden}
   header{padding:6px 10px;gap:4px 8px;align-items:center}h1{font-size:19px}#meta{display:none}
   header p.hdr{margin-left:0;width:100%;gap:6px;flex-wrap:nowrap;overflow-x:auto}header p.hdr .b.sm{min-height:34px;padding:3px 9px;font-size:13px;white-space:nowrap;flex:none}
