@@ -1,4 +1,4 @@
-name: Daily USA 25 map scan
+name: Daily map scan
 
 on:
   schedule:
@@ -17,25 +17,26 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Scan the map and record changes (encrypted)
+      - name: Scan the maps and record changes
         env:
           LK_LOGIN: ${{ secrets.LK_LOGIN }}
           LK_PASSWORD: ${{ secrets.LK_PASSWORD }}
           LK_DEVICE_ID: ${{ secrets.LK_DEVICE_ID }}
           MAP_PASSWORD: ${{ secrets.MAP_PASSWORD }}
-          LK_WORLD_ID: '364'
+          # id:name for each world to scan. The scanner account must have joined each one.
+          LK_WORLDS: '364:USA 25,356:Americae XIV'
         run: node scripts/lk-map.mjs
-      - name: Commit (encrypted files only)
+      - name: Commit
+        # Commit whatever worlds succeeded, even if another world failed.
+        if: always()
         run: |
-          # Never commit plain data: remove any left over from older versions.
-          rm -f data.json scan-info.json CHANGES.md snapshots/*.json.gz
-          rm -rf history changes/*.md changes/*.json
+          rm -f data.json scan-info.json CHANGES.md .gitignore
           git config user.name "usa25-scan bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A .
