@@ -1,0 +1,14 @@
+{
+ "worlds": [
+  {
+   "id": 364,
+   "name": "USA 25",
+   "dir": "worlds/364"
+  },
+  {
+   "id": 356,
+   "name": "Americae XIV",
+   "dir": "worlds/356"
+  }
+ ]
+}
