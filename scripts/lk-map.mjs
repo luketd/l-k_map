@@ -1,32 +1,36 @@
 #!/usr/bin/env node
 /*
- * Daily USA 25 map scan.
+ * Daily map scan for each world in LK_WORLDS (default USA 25 and Americae XIV).
  *  1. Logs in (lk-client.mjs) and sweeps MapAction/map chunk by chunk from the world centre,
  *     the same read-only call the game makes when you pan the map.
- *  2. Writes snapshots/YYYY-MM-DD.enc (the war map / OP planner loads the newest) and adds one row per
- *     player, alliance and world to history.enc.
- *  3. Compares with the previous snapshot and writes changes/YYYY-MM-DD.enc (shown by changes.html).
- *  Every data file is encrypted with MAP_PASSWORD (lk-crypto.mjs); only manifest.json (a list of dates)
- *  and crypto.json (salt + password check) are plain.
+ *  2. Writes snapshots/YYYY-MM-DD.json.gz (the map loads the newest) and adds one row per
+ *     player, alliance and world to history.json.gz.
+ *  3. Compares with the previous snapshot and writes changes/YYYY-MM-DD.json.gz (shown by changes.html).
+ *  Files live in worlds/<id>/ as plain gzipped JSON: view-only mode needs no password, so the data is public.
+ *  MAP_PASSWORD only gates the full map in the browser (gate.json). Files encrypted by the earlier version
+ *  (*.enc + crypto.json) are converted once, using MAP_PASSWORD to read them.
  *
- * Env: LK_LOGIN + LK_PASSWORD (or LK_PASSWORD_HASH), MAP_PASSWORD, optional LK_DEVICE_ID, LK_WORLD_ID (364), LK_TZ.
+ * Env: LK_LOGIN + LK_PASSWORD (or LK_PASSWORD_HASH), MAP_PASSWORD (+ optional VIEW_PASSWORD; per world
+ * MAP_PASSWORD_<id> / VIEW_PASSWORD_<id> override), LK_WORLDS ("364:USA 25,356:Americae XIV"), optional LK_DEVICE_ID, LK_TZ.
  * `node scripts/lk-map.mjs --diff-only`      rebuilds the newest changes file without logging in.
- * `node scripts/lk-map.mjs --encrypt-local`  encrypts plain snapshots/*.json.gz (e.g. the Dec 11 seed) and deletes them.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { LKClient } from './lk-client.mjs';
-import { loadKey, encryptJson, decryptJson } from './lk-crypto.mjs';
+import { loadKey, decryptJson, writeGate } from './lk-crypto.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const WORLD_ID = Number(process.env.LK_WORLD_ID || 364);
+const WORLDS = (process.env.LK_WORLDS || process.env.LK_WORLD_ID || '364:USA 25,356:Americae XIV').split(',').map(x => x.trim()).filter(Boolean)
+  .map(x => { const [id, ...n] = x.split(':'); return { id: Number(id), name: n.join(':').trim() || `World ${id}` }; });
+let W = WORLDS[0]; // the world being worked on; p() paths are relative to its folder
 const TZ = process.env.LK_TZ || 'America/New_York';
 const CFG = { chunkW: 48, chunkH: 72, start: [16384, 16384], delayMs: 1500, gapTolerance: 2, maxRequests: 600 };
 const sleep = ms => new Promise(r => setTimeout(r, process.env.LK_FAST ? 0 : ms));
 const localDate = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d));
-const p = (...a) => path.join(ROOT, ...a);
+const p = (...a) => path.join(ROOT, 'worlds', String(W.id), ...a);
+const rootP = (...a) => path.join(ROOT, ...a);
 
 // ---------- scan ----------
 async function scan(client) {
@@ -69,7 +73,7 @@ async function scan(client) {
   console.log(`scan done: ${requests} requests (${failed} failed), ${habitats.size} castles, ${players.size} players, ${alliances.size} alliances`);
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined && o[k] !== null && o[k] !== '').map(k => [k, o[k]]));
   return {
-    world: WORLD_ID, scanStarted, scanFinished: new Date().toISOString(), serverTime, requests,
+    world: W.id, scanStarted, scanFinished: new Date().toISOString(), serverTime, requests,
     Habitat: [...habitats.values()].map(h => pick(h, ['id', 'name', 'mapX', 'mapY', 'points', 'publicHabitatType', 'player'])).map(h => ({ ...h, id: String(h.id) })),
     Player: [...players.values()].map(x => pick(x, ['id', 'nick', 'points', 'rank', 'alliance', 'isOnVacation', 'attackProtectionEndDate'])).map(x => ({ ...x, id: String(x.id) })),
     Alliance: [...alliances.values()].map(x => pick(x, ['id', 'name', 'points', 'rank', 'pointsAverage'])).map(x => ({ ...x, id: String(x.id) })),
@@ -77,34 +81,53 @@ async function scan(client) {
   };
 }
 
-// ---------- storage (encrypted) ----------
-let KEY = null;
-const key = () => KEY || (KEY = loadKey(p('crypto.json'), process.env.MAP_PASSWORD));
-const snapDir = p('snapshots');
-function saveSnapshot(date, data) {
-  fs.mkdirSync(snapDir, { recursive: true });
-  fs.writeFileSync(p('snapshots', `${date}.enc`), encryptJson(key(), data));
+// ---------- storage (plain gzipped JSON) ----------
+const env = process.env;
+const fullPassword = () => env[`MAP_PASSWORD_${W.id}`] || env.MAP_PASSWORD;
+const gz = obj => zlib.gzipSync(JSON.stringify(obj), { level: 9 });
+function writeData(rel, obj) { fs.mkdirSync(path.dirname(p(rel)), { recursive: true }); fs.writeFileSync(p(rel + '.json.gz'), gz(obj)); }
+function readData(rel) {
+  const f = p(rel + '.json.gz');
+  return fs.existsSync(f) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(f)).toString('utf8')) : null;
 }
-function loadSnapshot(date) {
-  const f = p('snapshots', `${date}.enc`), plain = p('snapshots', `${date}.json.gz`);
-  if (fs.existsSync(f)) return decryptJson(key(), fs.readFileSync(f));
-  if (fs.existsSync(plain)) return JSON.parse(zlib.gunzipSync(fs.readFileSync(plain)).toString('utf8'));
-  return null;
-}
-const snapshotDates = () => fs.existsSync(snapDir) ? [...new Set(fs.readdirSync(snapDir).map(f => (f.match(/^(\d{4}-\d{2}-\d{2})\.(enc|json\.gz)$/) || [])[1]).filter(Boolean))].sort() : [];
-function encryptPlainSnapshots() {
-  for (const d of snapshotDates()) {
-    const plain = p('snapshots', `${d}.json.gz`);
-    if (!fs.existsSync(plain)) continue;
-    if (!fs.existsSync(p('snapshots', `${d}.enc`))) saveSnapshot(d, loadSnapshot(d));
-    fs.unlinkSync(plain);
-    console.log(`encrypted snapshots/${d}.enc and removed the plain copy`);
+const snapDir = () => p('snapshots');
+const saveSnapshot = (date, data) => writeData(`snapshots/${date}`, data);
+const loadSnapshot = date => readData(`snapshots/${date}`);
+const snapshotDates = () => fs.existsSync(snapDir()) ? fs.readdirSync(snapDir()).map(f => (f.match(/^(\d{4}-\d{2}-\d{2})\.json\.gz$/) || [])[1]).filter(Boolean).sort() : [];
+
+// USA 25 used to live at the repo root; move it into worlds/364 once.
+function migrateRoot() {
+  if (W.id !== 364) return;
+  for (const f of ['snapshots', 'changes', 'history.enc', 'manifest.json', 'crypto.json']) {
+    if (fs.existsSync(rootP(f)) && !fs.existsSync(p(f))) { fs.mkdirSync(p(), { recursive: true }); fs.renameSync(rootP(f), p(f)); console.log(`moved ${f} -> worlds/364/${f}`); }
   }
 }
+// The earlier version encrypted everything. Decrypt it once into plain files and drop the .enc copies.
+function migrateEncrypted() {
+  const encs = [];
+  for (const dir of ['snapshots', 'changes']) if (fs.existsSync(p(dir))) for (const f of fs.readdirSync(p(dir))) if (f.endsWith('.enc')) encs.push(`${dir}/${f}`);
+  if (fs.existsSync(p('history.enc'))) encs.push('history.enc');
+  if (!encs.length) { if (fs.existsSync(p('crypto.json'))) fs.unlinkSync(p('crypto.json')); return; }
+  if (!fs.existsSync(p('crypto.json'))) throw new Error('Found encrypted files but no crypto.json to read them with.');
+  const K = loadKey(p('crypto.json'), { full: fullPassword() });
+  for (const rel of encs) {
+    writeData(rel.replace(/\.enc$/, ''), decryptJson(K, fs.readFileSync(p(rel))));
+    fs.unlinkSync(p(rel));
+  }
+  fs.unlinkSync(p('crypto.json'));
+  console.log(`converted ${encs.length} encrypted file(s) to plain`);
+}
 function writeManifest(extra = {}) {
-  const changes = fs.existsSync(p('changes')) ? fs.readdirSync(p('changes')).map(f => (f.match(/^(\d{4}-\d{2}-\d{2})\.enc$/) || [])[1]).filter(Boolean).sort() : [];
-  const snaps = snapshotDates().filter(d => fs.existsSync(p('snapshots', `${d}.enc`)));
-  fs.writeFileSync(p('manifest.json'), JSON.stringify({ world: WORLD_ID, latest: snaps[snaps.length - 1] || null, snapshots: snaps, changes, updated: new Date().toISOString(), ...extra }, null, 1) + '\n');
+  const changes = fs.existsSync(p('changes')) ? fs.readdirSync(p('changes')).map(f => (f.match(/^(\d{4}-\d{2}-\d{2})\.json\.gz$/) || [])[1]).filter(Boolean).sort() : [];
+  const snaps = snapshotDates();
+  const old = fs.existsSync(p('manifest.json')) ? JSON.parse(fs.readFileSync(p('manifest.json'), 'utf8')) : {};
+  fs.writeFileSync(p('manifest.json'), JSON.stringify({ world: W.id, name: W.name, latest: snaps[snaps.length - 1] || null, snapshots: snaps, changes,
+    updated: new Date().toISOString(), lastScan: old.lastScan, ...extra }, null, 1) + '\n');
+  writeGate(p('gate.json'), fullPassword());
+}
+function writeWorldsIndex() {
+  const listed = WORLDS.filter(w => fs.existsSync(path.join(ROOT, 'worlds', String(w.id), 'manifest.json')));
+  fs.writeFileSync(rootP('worlds.json'), JSON.stringify({ worlds: listed.map(w => ({ id: w.id, name: w.name, dir: `worlds/${w.id}` })) }, null, 1) + '\n');
 }
 
 function index(snap) {
@@ -125,10 +148,9 @@ function index(snap) {
   for (const x of snap.Player) if (x.alliance != null) members.set(String(x.alliance), (members.get(String(x.alliance)) || 0) + 1);
   return { P, A, H, castles, aCastles, members, pForts, pCities, aForts, aCities };
 }
-// history.enc: { players: {cols, rows}, alliances: {cols, rows}, world: {cols, rows} }, one row per item per day.
+// history.json.gz: { players: {cols, rows}, alliances: {cols, rows}, world: {cols, rows} }, one row per item per day.
 function appendHistory(date, snap) {
-  const f = p('history.enc');
-  const H = fs.existsSync(f) ? decryptJson(key(), fs.readFileSync(f)) : {
+  const H = readData('history') || {
     players: { cols: ['date', 'id', 'nick', 'points', 'rank', 'alliance', 'castles', 'vacation'], rows: [] },
     alliances: { cols: ['date', 'id', 'name', 'points', 'rank', 'members', 'castles', 'forts', 'cities'], rows: [] },
     world: { cols: ['date', 'castles', 'owned', 'free', 'players', 'alliances', 'playerPoints'], rows: [] },
@@ -140,7 +162,7 @@ function appendHistory(date, snap) {
   for (const x of snap.Alliance) H.alliances.rows.push([date, String(x.id), x.name ?? '', +x.points || 0, +x.rank || 0, I.members.get(String(x.id)) || 0, I.aCastles.get(String(x.id)) || 0, I.aForts.get(String(x.id)) || 0, I.aCities.get(String(x.id)) || 0]);
   const free = snap.Habitat.filter(h => h.player == null).length;
   H.world.rows.push([date, snap.Habitat.length, snap.Habitat.length - free, free, snap.Player.length, snap.Alliance.length, snap.Player.reduce((s, x) => s + (+x.points || 0), 0)]);
-  fs.writeFileSync(f, encryptJson(key(), H));
+  writeData('history', H);
 }
 
 // ---------- diff ----------
@@ -197,27 +219,30 @@ function writeChanges(date) {
   if (!prevDate) { console.log('no earlier snapshot yet; changes start with the next scan'); return; }
   const d = diff(loadSnapshot(prevDate), loadSnapshot(date));
   fs.mkdirSync(p('changes'), { recursive: true });
-  fs.writeFileSync(p('changes', `${date}.enc`), encryptJson(key(), { date, prevDate, ...d }));
+  writeData(`changes/${date}`, { date, prevDate, ...d });
   console.log(`changes vs ${prevDate}: ${d.conquered.length} conquered, ${d.claimed.length} claimed, ${d.abandoned.length} abandoned`);
 }
 
-async function main() {
-  if (process.argv.includes('--login-test')) {
+const newClient = () => new LKClient({
+  login: process.env.LK_LOGIN, password: process.env.LK_PASSWORD, passwordHash: process.env.LK_PASSWORD_HASH,
+  deviceId: process.env.LK_DEVICE_ID, worldId: W.id,
+});
+
+async function runWorld(args) {
+  console.log(`\n=== ${W.name} (world ${W.id}) ===`);
+  if (args.includes('--login-test')) {
     // Logs in and loads one map chunk. Writes no files and needs no MAP_PASSWORD.
-    const c = await new LKClient({ login: process.env.LK_LOGIN, password: process.env.LK_PASSWORD, passwordHash: process.env.LK_PASSWORD_HASH, deviceId: process.env.LK_DEVICE_ID, worldId: WORLD_ID }).connect();
-    const r = await c.call('MapAction/map', { mapX: 16336, mapY: 16352, mapWidth: CFG.chunkW, mapHeight: CFG.chunkH });
-    console.log(`login test OK: ${(r.Data?.Habitat || []).length} castles in the centre chunk`);
-    c.close();
+    const c = await newClient().connect();
+    try {
+      const r = await c.call('MapAction/map', { mapX: 16336, mapY: 16352, mapWidth: CFG.chunkW, mapHeight: CFG.chunkH });
+      console.log(`login test OK: ${(r.Data?.Habitat || []).length} castles in the centre chunk`);
+    } finally { c.close(); }
     return;
   }
-  key(); // fail fast on a missing or wrong MAP_PASSWORD, before logging in
-  encryptPlainSnapshots();
-  if (process.argv.includes('--encrypt-local')) { writeManifest(); return; }
-  if (process.argv.includes('--diff-only')) { writeChanges(snapshotDates().pop()); writeManifest(); return; }
-  const client = await new LKClient({
-    login: process.env.LK_LOGIN, password: process.env.LK_PASSWORD, passwordHash: process.env.LK_PASSWORD_HASH,
-    deviceId: process.env.LK_DEVICE_ID, worldId: WORLD_ID,
-  }).connect();
+  migrateRoot();
+  migrateEncrypted();
+  if (args.includes('--diff-only')) { writeChanges(snapshotDates().pop()); writeManifest(); return; }
+  const client = await newClient().connect();
   const data = await scan(client).finally(() => client.close());
   if (data.Habitat.length < 100) throw new Error(`Only ${data.Habitat.length} castles found; not saving.`);
   const date = localDate(data.scanStarted);
@@ -225,6 +250,19 @@ async function main() {
   appendHistory(date, data);
   writeChanges(date);
   writeManifest({ lastScan: { started: data.scanStarted, finished: data.scanFinished, requests: data.requests } });
+}
+
+async function main() {
+  const args = process.argv.slice(2), only = (args.find(a => a.startsWith('--world=')) || '').slice(8);
+  const failed = [];
+  for (const w of WORLDS) {
+    if (only && String(w.id) !== only) continue;
+    W = w;
+    // One world failing (e.g. the scanner account hasn't joined it) must not stop the others.
+    try { await runWorld(args); } catch (e) { console.error(`FAILED for ${w.name}: ${e.message}`); failed.push(w.name); }
+  }
+  if (!args.includes('--login-test')) writeWorldsIndex();
+  if (failed.length) throw new Error(`${failed.length} world(s) failed: ${failed.join(', ')}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main().then(() => process.exit(0), e => { console.error('FAILED: ' + e.message); process.exit(1); });
