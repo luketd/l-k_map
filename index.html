@@ -112,7 +112,28 @@ details.ow .list{margin:0;padding:0 10px 6px 26px}
 textarea{min-height:64px;resize:vertical}
 table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600;font-size:13px}
 td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:62vh auto}aside{border-left:0;border-top:1px solid var(--line)}.pane{overflow:visible}}
+/* Phones and narrow windows: the map fills the screen and the side panel becomes a bottom sheet (tabs always visible, tap a tab or the handle to open it). */
+.sheetbtn{display:none}
+@media(max-width:860px){
+  body{height:100dvh;overflow:hidden}
+  header{padding:6px 10px;gap:4px 8px;align-items:center}h1{font-size:19px}#meta{display:none}
+  header p.hdr{margin-left:0;width:100%;gap:6px;flex-wrap:nowrap;overflow-x:auto}header p.hdr .b.sm{min-height:34px;padding:3px 9px;font-size:13px;white-space:nowrap;flex:none}
+  main{display:block;position:relative;flex:1;min-height:0}
+  #mapwrap{position:absolute;inset:0}
+  aside{position:absolute;left:0;right:0;bottom:0;max-height:62%;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -8px 24px #000a;z-index:4}
+  aside.min .pane{display:none!important}
+  .pane{overflow-y:auto;padding:12px 14px 20px}
+  nav button,nav a.navlink{font-size:14px;padding:10px 4px}
+  .sheetbtn{display:flex;flex:0 0 44px!important;align-items:center;justify-content:center;font-size:18px!important;color:var(--mute)}
+  .tb{top:6px;left:6px;right:6px;gap:4px}.tb .b,.tb .seg button{min-height:36px;padding:4px 9px;font-size:14px}
+  #legend{left:6px;right:6px;bottom:56px;max-width:none;flex-wrap:nowrap;overflow-x:auto;font-size:12px;padding:5px 8px;white-space:nowrap}
+  main:has(aside:not(.min)) #legend{display:none}
+  #legend>span{flex:none}
+  #coord{display:none}
+  #areaStrip,#meas{top:88px;left:6px;right:6px;max-width:none}
+  #pick .card{padding:16px}
+  #tip{display:none!important}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -159,6 +180,7 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
   </div>
   <aside>
     <nav role="tablist">
+      <button class="sheetbtn" id="sheetBtn" aria-label="Open or close the panel" aria-expanded="false">&#9652;</button>
       <button role="tab" data-tab="castle" aria-selected="true">Castle</button>
       <button role="tab" data-tab="paint" aria-selected="false">Paint</button>
       <button role="tab" data-tab="find" aria-selected="false">Find</button>
@@ -586,7 +608,7 @@ function clickAt(px,py){const h=pick(px,py);
   if(mode==='paint'){if(!h)return;if(!h.o){toast('Free castles have no owner to mark');return}
     const useA=brush.on==='a'&&h.a;setMark(useA?'a':'p',useA?h.a:h.o,brush.m);toast((useA?aname(h.a):pname(h.o))+': '+(brush.m==='x'?'mark cleared':MARK[brush.m]));return}
   if(mode==='meas'){if(!h)return;if(meas.length>=2)meas=[];meas.push(h);showMeas();draw();return}
-  sel=h;hiOwner=null;draw();renderCastle();if(h)tab('castle')}
+  sel=h;hiOwner=null;draw();renderCastle();if(h){tab('castle');sheet(true)}}
 function showMeas(){const e=$('#meas');if(!meas.length){e.style.display='none';return}e.style.display='block';
   if(meas.length<2){e.innerHTML=`From <b>${esc(hname(meas[0]))}</b> (${meas[0].x}, ${meas[0].y}). Click a second castle.`;return}
   const d=dist(meas[0],meas[1]);e.innerHTML=`<b>${esc(hname(meas[0]))}</b> → <b>${esc(hname(meas[1]))}</b><div class="big">${dstr(d)} fields</div><div class="times">${S.units.map((u,i)=>`<span>${esc(u[0])}</span><b>${dur(d*spd(i,meas[0]))}</b>`).join('')}</div><p class="mute" style="margin:4px 0 0;font-size:13px">${hasRes(meas[0])?'With '+resName(meas[0])+' (+5%)':'No '+resName(meas[0])}, from the first castle.</p>`}
@@ -601,7 +623,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('.seg[data-k] but
 let curTab='castle';
 function tab(t){curTab=t;$$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.pane').forEach(p=>p.hidden=p.id!=='p-'+t);
   if(t==='paint')renderPaint();if(t==='find')runFind();if(t==='ops')renderOps();if(t==='area')renderArea();if(t==='setup')renderSetup()}
-$$('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$$('nav button[data-tab]').forEach(b=>b.onclick=()=>{const open=!$('aside').classList.contains('min');if(isPhone()&&open&&curTab===b.dataset.tab){sheet(false);return}tab(b.dataset.tab);sheet(true)});
+// Bottom sheet on phones: starts closed so the map gets the screen; opens for a tab or a tapped castle.
+function isPhone(){return matchMedia('(max-width:860px)').matches}
+function sheet(open){const a=$('aside');a.classList.toggle('min',!open);$('#sheetBtn').textContent=open?'\u25BE':'\u25B4';$('#sheetBtn').setAttribute('aria-expanded',String(open))}
+$('#sheetBtn').onclick=()=>sheet($('aside').classList.contains('min'));
+if(isPhone())sheet(false);
 
 /* ---------- castle pane ---------- */
 function linkRow(label,url){return`<dt>${label}</dt><dd><a href="${esc(url)}">${esc(url)}</a> <button class="b sm cp" data-t="${esc(url)}">Copy</button></dd>`}
@@ -929,8 +956,9 @@ function afterLoad(){$('#loading').style.display='none';txtBtn();$('#wTitle').te
   sel=null;results=[];fillAl();$('#players').innerHTML=[...W.P.values()].sort((a,b)=>a.rank-b.rank).map(p=>`<option value="${esc(p.nick)}">`).join('');renderAll();if(mine.length)fit(mine.length>1?mine:W.H);else fit();if(mine.length)V.s=Math.max(V.s/2.2,4),draw();goHash()}
 // index.html#x,y (used by the changes page) opens the map on that spot and selects the castle there.
 function goHash(){const m=/^#(\d+),(\d+)/.exec(location.hash);if(!m||!W)return;const x=+m[1],y=+m[2],h=W.XY.get(x+','+y);
-  const zoom=()=>{center(h||{x,y});V.s=44;draw()};zoom();requestAnimationFrame(zoom);setTimeout(zoom,300); // close enough for names and points; repeated in case the first layout pass moves the view
-  if(h){sel=h;hiOwner=null;renderCastle();tab('castle')}else toast('No castle at '+x+', '+y+' in this scan')}
+  const zoom=()=>{center(h||{x,y});V.s=44;if(isPhone()&&!$('aside').classList.contains('min'))V.cy+=$('aside').offsetHeight/2/V.s;draw()}; // on phones keep the castle above the open panel
+  zoom();requestAnimationFrame(zoom);setTimeout(zoom,300); // close enough for names and points; repeated in case the first layout pass moves the view
+  if(h){sel=h;hiOwner=null;renderCastle();tab('castle');sheet(true)}else toast('No castle at '+x+', '+y+' in this scan')}
 window.addEventListener('hashchange',goHash);
 async function latestScan(){const m=await LKLock.manifest();if(!m.latest)throw Error('No scans yet.');return {raw:await LKLock.fetchJson('snapshots/'+m.latest+'.enc'),date:m.latest}}
 async function loadBuiltIn(){const l=await latestScan();ingest(l.raw,'daily scan '+l.date)}

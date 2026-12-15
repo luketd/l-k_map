@@ -42,7 +42,7 @@
       const field = 'width:100%;padding:10px;font:inherit;border-radius:6px;border:1px solid var(--line,#2d3832);background:var(--bg,#131915);color:inherit;min-height:44px';
       const btn = 'width:100%;min-height:44px;border-radius:6px;font-weight:600;font-size:16px;font-family:inherit;cursor:pointer';
       d.innerHTML = `<form style="background:var(--panel,#1b231e);color:var(--ink,#ece5d3);border:1px solid var(--line,#2d3832);border-radius:10px;padding:22px 24px;width:min(380px,92vw);box-shadow:0 10px 40px #0008;font:16px/1.45 'Source Sans 3',system-ui,sans-serif">
-        <h2 style="margin:0 0 12px;font:700 22px Cinzel,serif">War map</h2>
+        <h2 style="margin:0 0 12px;font:700 22px Rajdhani,sans-serif;text-transform:uppercase;letter-spacing:.08em">War map</h2>
         <label for="lkWorld" style="display:block;font-weight:600;margin-bottom:4px">World</label>
         <select id="lkWorld" style="${field};margin-bottom:14px">${opts}</select>
         <button type="button" id="lkView" style="${btn};border:1px solid var(--line,#2d3832);background:var(--btn,#25302a);color:inherit">View only</button>
@@ -51,7 +51,7 @@
         <input id="lkPw" type="password" autocomplete="current-password" style="${field}">
         <label style="display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px;min-height:24px"><input id="lkRem" type="checkbox" checked> Remember on this device</label>
         <p id="lkErr" role="alert" style="color:#ef6b62;min-height:1.2em;margin:0 0 8px;font-size:14px"></p>
-        <button id="lkFull" style="${btn};border:0;background:#b5302a;color:#fff">Open full map</button></form>`;
+        <button id="lkFull" style="${btn};border:0;background:var(--acc,#ffb547);color:#1a1100">Open full map</button></form>`;
       Object.assign(d.style, { position: 'fixed', inset: '0', zIndex: '9999', display: 'grid', placeItems: 'center', background: 'var(--bg,#131915)' });
       document.body.appendChild(d);
       const $ = s => d.querySelector(s);
