@@ -76,6 +76,13 @@ nav a.navlink{flex:1;display:flex;align-items:center;justify-content:center;colo
 nav a.navlink:hover{border-bottom-color:var(--acc)}
 html:not(.viewonly) nav a.navlink{display:none}
 .viewonly nav [data-tab=find],.viewonly nav [data-tab=area],.viewonly nav [data-tab=ops],.viewonly nav [data-tab=setup],.viewonly #mMeas,.viewonly #mArea,.viewonly .full-only{display:none!important}
+#legend[hidden]{display:none!important}
+#tlBar{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;width:min(640px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:0 6px 24px #000a;z-index:3}
+#tlBar input[type=range]{accent-color:var(--acc);min-height:30px;padding:0;border:0;background:none}
+.tlleg{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;margin-top:4px}.tlleg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.pchart{width:100%;height:auto;display:block;touch-action:none}.pchart text{font:12px "Source Sans 3",sans-serif;fill:var(--mute)}
+.ptip{font-size:14px;min-height:1.4em;margin:2px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.chips span{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px}.chips b{font-size:17px;margin-right:4px}
 #pick{position:absolute;inset:0;background:#060b14cc;display:grid;place-items:center;z-index:5}
 #pick .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px;width:min(420px,92%);box-shadow:0 20px 50px #000a}
 #pick h2{margin:0 0 4px}#pick .row{margin-top:12px}
@@ -132,6 +139,8 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
   #coord{display:none}
   #areaStrip,#meas{top:88px;left:6px;right:6px;max-width:none}
   #pick .card{padding:16px}
+  #tlBar{bottom:56px;width:calc(100% - 12px)}
+  main:has(aside:not(.min)) #tlBar{display:none}
   #tip{display:none!important}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -158,6 +167,7 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
       <button class="b sm" id="zOut" aria-label="Zoom out">−</button>
       <button class="b sm" id="zFit">Whole world</button>
       <button class="b sm" id="zMe">My castles</button>
+      <button class="b sm" id="zTl" title="Watch the map change day by day">Timeline</button>
       <button class="b sm" id="zTxt" aria-pressed="true" title="Show or hide names, grid numbers and the fields scale">Text</button>
       <div id="brush" role="group" aria-label="Paint brush">
         <span class="seg"><button data-on="a" class="on">Alliance</button><button data-on="p">Player</button></span>
@@ -174,6 +184,11 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
     <div id="coord">–</div>
     <div id="tip"></div>
     <div id="toast" role="status"></div>
+    <div id="tlBar" hidden role="group" aria-label="Timeline">
+      <div class="row" style="flex-wrap:nowrap;gap:6px"><button class="b sm" id="tlPrev" aria-label="Previous day">&#9664;</button><button class="b sm pri" id="tlP" style="min-width:86px">&#9654; Play</button><button class="b sm" id="tlNext" aria-label="Next day">&#9654;</button>
+        <input type="range" id="tlR" min="0" max="0" value="0" aria-label="Day" style="flex:1;min-width:80px"><button class="b sm" id="tlX" aria-label="Close the timeline">&#10005;</button></div>
+      <div id="tlD" class="mute" style="font-size:13px;margin-top:4px"></div><div id="tlLeg" class="tlleg"></div>
+    </div>
     <div id="pick" hidden><div class="card" role="dialog" aria-labelledby="pickH"><h2 id="pickH">Who are you?</h2><p class="mute" style="margin:0">Pick your player so "My castles", distances and your castle rings work. You can change it any time with the "You" button at the top.</p>
       <label for="pickIn">Player name</label><input type="search" id="pickIn" list="players" placeholder="Start typing a name" autocomplete="off"><p class="mute" id="pickMsg" style="margin:6px 0 0;font-size:14px"></p>
       <div class="row"><button class="b pri" id="pickOk">Show my castles</button><button class="b" id="pickSkip">Skip</button></div></div></div>
@@ -183,6 +198,7 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
       <button class="sheetbtn" id="sheetBtn" aria-label="Open or close the panel" aria-expanded="false">&#9652;</button>
       <button role="tab" data-tab="castle" aria-selected="true">Castle</button>
       <button role="tab" data-tab="paint" aria-selected="false">Paint</button>
+      <button role="tab" data-tab="players" aria-selected="false">Players</button>
       <button role="tab" data-tab="find" aria-selected="false">Find</button>
       <button role="tab" data-tab="area" aria-selected="false">Area op</button>
       <button role="tab" data-tab="ops" aria-selected="false">Ops</button>
@@ -190,6 +206,16 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
       <a class="navlink" href="changes.html">Changes</a>
     </nav>
     <section class="pane" id="p-castle"><h2>No castle selected</h2><p class="mute">Click a castle on the map, or use Find to search.</p></section>
+    <section class="pane" id="p-players" hidden>
+      <label for="plQ">Look up a player</label>
+      <input type="search" id="plQ" list="players" placeholder="Player name" autocomplete="off">
+      <div id="plOut"></div>
+      <details class="sec" id="inSec" open><summary>Inactive players <span class="mute">(points not changing)</span></summary>
+        <div class="row" style="margin:4px 0 8px"><label for="inMin" style="margin:0">No change for</label><select id="inMin" style="width:auto"><option value="3" selected>3+ days</option><option value="5">5+ days</option><option value="7">7+ days</option><option value="14">14+ days</option></select>
+        <label class="ck" style="margin:0 0 0 6px"><input type="checkbox" id="inRing"> Ring their castles on the map</label></div>
+        <div id="inOut"></div>
+      </details>
+    </section>
     <section class="pane" id="p-paint" hidden>
       <h2>Paint the map</h2>
       <p class="mute">Your own alliance is coloured automatically. Mark other alliances, or single players, as friendly, enemy or neutral. A player mark beats their alliance's mark. Pick a swatch to give an alliance its own colour. You can also switch the map to Paint and click castles.</p>
@@ -337,6 +363,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=n=>Number(n||0).toLocaleString('en-US');
 // World and access level come from the unlock screen (lk-unlock.js); ?w=<id> also works. World 364 (USA 25) keeps its old storage names.
 // They are only known once the unlock screen is done, so setWorld() runs again then (see the start-up code at the bottom).
+let HIST=null,HISTP=null,INACT=new Set(),PROF=null,TL=null;
 let WID=364,WNAME='USA 25',KEY='lk364-state',VIEWONLY=false;
 // View-only access shows the map, castle details, paint and daily changes; no ops, planning, measuring or send times.
 function setWorld(){const w=window.LKLock&&LKLock.world;WID=+(w&&w.id)||+new URLSearchParams(location.search).get('world')||364;
@@ -415,7 +442,7 @@ let CV={};
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
 function readVars(){for(const k of['ground','grid','free','un','ink','panel','terrun']){probe.style.color='var(--'+k+')';CV[k]=getComputedStyle(probe).color||'#888'}
   const r=document.documentElement.style;r.setProperty('--cf',S.colors.f);r.setProperty('--ce',S.colors.e);r.setProperty('--cn',S.colors.n)}
-function color(h){const s=status(h);if(s==='free')return CV.free;if(s==='me')return S.colors.me;if(S.marks.p[h.o]||s==='my')return S.colors[s];if(h.a&&S.ac[h.a])return S.ac[h.a];if(s!=='u')return S.colors[s];return S.colorAll&&h.a?hue(h.a):CV.un}
+function color(h){if(TL){if(!h.o)return CV.free;if(h.o===String(S.me))return S.colors.me;return tlc(h.a)}const s=status(h);if(s==='free')return CV.free;if(s==='me')return S.colors.me;if(S.marks.p[h.o]||s==='my')return S.colors[s];if(h.a&&S.ac[h.a])return S.ac[h.a];if(s!=='u')return S.colors[s];return S.colorAll&&h.a?hue(h.a):CV.un}
 
 /* ---------- distance ---------- */
 function axq(h){return S.dist==='hexeven'?h.x-(h.y+(h.y&1))/2:h.x-(h.y-(h.y&1))/2}
@@ -485,8 +512,8 @@ function terrOwn(){const k=W.H.length+'|'+S.dist;if(TO&&TO.k===k&&TO.W===W)retur
     const x=best%gw,y=(best-x)/gw,wy=y+gy0;labels.push({a:al[q-1],n:comp.length,wx:x+gx0+shift(wy),wy:wy*rh})}
   labels.sort((p,q)=>q.n-p.n);
   return TO={k,W,gx0,gy0,gw,gh,own,al,labels}}
-function tcol(a){if(S.ac[a])return S.ac[a];const me=P_(String(S.me));if(me&&me.a===a)return S.colors.my;const m=S.marks.a[a];if(m)return S.colors[m];return S.colorAll?hue(a):(CV.terrun||'#5b86d6')}
-function terrPaint(){const O=terrOwn(),k=O.k+JSON.stringify([S.marks.a,S.ac,S.colors,S.colorAll,S.me]);if(TV&&TV.k===k&&TV.O===O)return TV;
+function tcol(a){if(TL)return tlc(a);if(S.ac[a])return S.ac[a];const me=P_(String(S.me));if(me&&me.a===a)return S.colors.my;const m=S.marks.a[a];if(m)return S.colors[m];return S.colorAll?hue(a):(CV.terrun||'#5b86d6')}
+function terrPaint(){const O=terrOwn(),k=O.k+JSON.stringify([S.marks.a,S.ac,S.colors,S.colorAll,S.me,!!TL]);if(TV&&TV.k===k&&TV.O===O)return TV;
   const K=10,rh=rowH(),R=K/Math.sqrt(3)+.6,cols=O.al.map(tcol),hexy=S.dist!=='line';
   const x0=O.gx0-1,y0=O.gy0*rh-1,w=Math.ceil((O.gw+2)*K),h=Math.ceil((O.gh*rh+2)*K);
   const px=(x,y)=>{const wy=y+O.gy0;return[(x+O.gx0+shift(wy)-x0)*K,(wy*rh-y0)*K]};
@@ -538,7 +565,8 @@ function paint(){raf=0;ctx.fillStyle=CV.ground;ctx.fillRect(0,0,cw,ch);if(!W)ret
   for(const[c,P]of batch){ctx.fillStyle=c;ctx.fill(P)}
   for(const[h,X,Y,r,c]of forts){ctx.fillStyle=c;const d=r*1.15;if(s>=3){ctx.globalAlpha=.3;ctx.beginPath();ctx.arc(X,Y,d*1.7,0,7);ctx.fill();ctx.globalAlpha=1}ctx.beginPath();ctx.moveTo(X,Y-d);ctx.lineTo(X+d,Y);ctx.lineTo(X,Y+d);ctx.lineTo(X-d,Y);ctx.closePath();ctx.fill();
     if(h.t>=4){ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(1,s*.06);const e=d+Math.max(2,s*.12);ctx.beginPath();ctx.moveTo(X,Y-e);ctx.lineTo(X+e,Y);ctx.lineTo(X,Y+e);ctx.lineTo(X-e,Y);ctx.closePath();ctx.stroke()}}
-  if(S.showText&&s<30)allianceLabels(s);
+  if((S.showText||TL)&&s<30)allianceLabels(s);
+  if(INACT.size&&$('#inRing').checked)for(const h of W.H)if(h.o&&INACT.has(h.o)){const X=sx(h),Y=sy(h);if(X>-20&&Y>-20&&X<cw+20&&Y<ch+20)ring(h,'#c9d3e6',Math.max(4,s*.55+3),1.5,[2,3])}
   if(s>=5)for(const h of mine)ring(h,S.colors.me,s*.62+2,Math.max(1.5,s*.08));
   if(hiOwner)for(const h of W.H)if(h.o===hiOwner)ring(h,CV.ink,s*.6+3,1.5,[3,2]);
   for(const h of results)ring(h,CV.ink,Math.max(4,s*.55+3),1.5);
@@ -621,7 +649,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.seg[data-k] but
 
 /* ---------- tabs ---------- */
 let curTab='castle';
-function tab(t){curTab=t;$$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.pane').forEach(p=>p.hidden=p.id!=='p-'+t);
+function tab(t){curTab=t;if(t==='players')setTimeout(renderPlayers,0);$$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.pane').forEach(p=>p.hidden=p.id!=='p-'+t);
   if(t==='paint')renderPaint();if(t==='find')runFind();if(t==='ops')renderOps();if(t==='area')renderArea();if(t==='setup')renderSetup()}
 $$('nav button[data-tab]').forEach(b=>b.onclick=()=>{const open=!$('aside').classList.contains('min');if(isPhone()&&open&&curTab===b.dataset.tab){sheet(false);return}tab(b.dataset.tab);sheet(true)});
 // Bottom sheet on phones: starts closed so the map gets the screen; opens for a tab or a tapped castle.
@@ -641,7 +669,7 @@ function renderCastle(){const el=$('#p-castle');const h=sel;
   el.innerHTML=`<h2>${esc(hname(h))}</h2>
   <div class="row"><span class="dot" style="background:${color(h)}"></span><b>${s==='free'?'Free castle':s==='me'?'Yours':s==='u'?'Not marked':MARK[s]}</b><span class="mute">· ${tname(h.t)} · ${fmt(h.p)} pts · ${h.x}, ${h.y}</span></div>
   <dl>
-   <dt>Owner</dt><dd>${h.o?`${esc(pname(h.o))}${p?` <span class="mute">· rank ${p.rank} · ${fmt(p.points)} pts · ${p.n} castles</span>`:''}`:'None (free)'}</dd>
+   <dt>Owner</dt><dd>${h.o?`<a href="#" class="plink" data-p="${esc(h.o)}">${esc(pname(h.o))}</a>${p?` <span class="mute">· rank ${p.rank} · ${fmt(p.points)} pts · ${p.n} castles</span>`:''}`:'None (free)'}</dd>
    ${h.o?`<dt>Alliance</dt><dd>${h.a?`${esc(aname(h.a))}${a?` <span class="mute">· rank ${a.rank} · ${fmt(a.points)} pts</span>`:''}`:'None'}</dd>`:''}
    ${p&&(p.vac||prot(p))?`<dt>Status</dt><dd>${p.vac?'On vacation. ':''}${prot(p)?'Attack protection until '+esc(new Date(p.prot).toLocaleString()):''}</dd>`:''}
    ${hero?`<dt>Hero here</dt><dd>${esc(hero.id)}, level ${esc(hero.lvl)}</dd>`:''}
@@ -944,7 +972,82 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readVa
 new MutationObserver(()=>{readVars();legend();draw()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
 /* ---------- boot ---------- */
-function renderAll(){replan();if(curTab==='area')renderArea();renderCastle();renderPaint();renderOps();if(curTab==='find')runFind();if(curTab==='setup')renderSetup();legend();draw()}
+function renderAll(){replan();renderPlayers();if(curTab==='area')renderArea();renderCastle();renderPaint();renderOps();if(curTab==='find')runFind();if(curTab==='setup')renderSetup();legend();draw()}
+
+/* ---------- player history: inactive finder and player profiles ---------- */
+
+function hist(){if(HIST)return Promise.resolve(HIST);if(!HISTP)HISTP=LKLock.fetchJson('history.enc').catch(()=>({players:{rows:[]},alliances:{rows:[]},world:{rows:[]}})).then(H=>{
+  const by=new Map();for(const r of H.players.rows){const k=String(r[1]);if(!by.has(k))by.set(k,[]);by.get(k).push(r)}for(const L of by.values())L.sort((a,b)=>a[0]<b[0]?-1:1);
+  H.byP=by;H.days=[...new Set(H.players.rows.map(r=>r[0]))].sort();H.an=new Map(H.alliances.rows.map(r=>[String(r[1]),r[2]]));return HIST=H});return HISTP}
+const prows=id=>HIST&&HIST.byP.get(String(id))||[];
+const dayDiff=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+// Days since this player's points last changed (counted over the days we have scans for).
+function staleDays(id){const L=prows(id);if(L.length<2)return null;const last=L[L.length-1];let i=L.length-1;while(i>0&&L[i-1][3]===last[3])i--;return dayDiff(L[i][0],last[0])}
+const pdot=p=>color({o:p.id,a:p.a,t:0});
+function renderInactive(){const el=$('#inOut');if(!W)return;if(!HIST){el.innerHTML='<p class="mute">Loading history…</p>';hist().then(renderInactive);return}
+  const D=HIST.days,min=+$('#inMin').value||3,span=D.length?dayDiff(D[0],D[D.length-1]):0;
+  if(span<min){INACT=new Set();draw();el.innerHTML=`<p class="mute">This needs at least ${min} days of daily scans. So far there ${D.length===1?'is 1 day':'are '+D.length+' days'}${D.length?' ('+esc(D[0])+(D.length>1?' to '+esc(D[D.length-1]):'')+')':''}. It fills in as the daily scan runs.</p>`;return}
+  const L=[];for(const p of W.P.values()){if(!p.n)continue;const d=staleDays(p.id);if(d!=null&&d>=min)L.push([p,d])}
+  L.sort((a,b)=>b[0].n-a[0].n||b[1]-a[1]);INACT=new Set(L.map(x=>x[0].id));draw();
+  el.innerHTML=`<p class="mute">${fmt(L.length)} players with castles whose points have not changed for ${min}+ days. Biggest first.</p><ul class="list">${L.slice(0,200).map(([p,d])=>`<li class="res pl" data-p="${esc(p.id)}"><span class="dot" style="background:${pdot(p)}"></span><span class="nm"><b>${esc(p.nick)}</b><small>${p.n} castles · ${fmt(p.points)} pts${p.a?' · '+esc(aname(p.a)):''}${p.vac?' · on vacation':''}</small></span><span class="mute" style="white-space:nowrap">${d>=span?d+'+':d} days</span></li>`).join('')}</ul>`}
+function showProfile(id){PROF=String(id);tab('players');sheet(true);renderProfile();const p=P_(PROF);if(p)$('#plQ').value=p.nick;$('#p-players').scrollTop=0}
+// Points by day as a line, with a crosshair and readout on hover or touch.
+function chart(L){if(L.length<2)return`<p class="mute">${L.length?'Only one day so far: '+fmt(L[0][3])+' pts on '+esc(L[0][0])+'. The chart fills in as daily scans come in.':'No history for this player yet.'}</p>`;
+  const W0=360,H0=150,l=46,r=10,t=10,b=24,v=L.map(x=>+x[3]),lo0=Math.min(...v),hi0=Math.max(...v),pad=Math.max(1,(hi0-lo0)*.1),lo=Math.max(0,lo0-pad),hi=hi0+pad;
+  const X=i=>l+(W0-l-r)*i/(L.length-1),Y=y=>t+(H0-t-b)*(1-(y-lo)/(hi-lo||1));
+  const pts=L.map((x,i)=>X(i).toFixed(1)+','+Y(+x[3]).toFixed(1)).join(' ');
+  return`<svg class="pchart" viewBox="0 0 ${W0} ${H0}" data-n="${L.length}" role="img" aria-label="Points by day, from ${fmt(v[0])} to ${fmt(v[v.length-1])}">
+    <line x1="${l}" x2="${W0-r}" y1="${Y(hi0)}" y2="${Y(hi0)}" stroke="var(--line)"/>${hi0!==lo0?`<line x1="${l}" x2="${W0-r}" y1="${Y(lo0)}" y2="${Y(lo0)}" stroke="var(--line)"/>`:''}
+    <text x="${l-6}" y="${Y(hi0)+4}" text-anchor="end">${fmt(hi0)}</text>${hi0!==lo0?`<text x="${l-6}" y="${Y(lo0)+4}" text-anchor="end">${fmt(lo0)}</text>`:''}
+    <text x="${l}" y="${H0-6}">${esc(L[0][0].slice(5))}</text><text x="${W0-r}" y="${H0-6}" text-anchor="end">${esc(L[L.length-1][0].slice(5))}</text>
+    <polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <line class="cx" x1="0" x2="0" y1="${t}" y2="${H0-b}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/><circle class="cd" r="4" fill="var(--acc)" stroke="var(--panel)" stroke-width="2" visibility="hidden"/>
+    <rect x="${l}" y="0" width="${W0-l-r}" height="${H0}" fill="transparent"/></svg><p class="ptip mute">Hover or touch the chart for a day.</p>`}
+function wireChart(el,L){const svg=el.querySelector('.pchart');if(!svg)return;const tip=el.querySelector('.ptip'),cx=svg.querySelector('.cx'),cd=svg.querySelector('.cd'),W0=360,H0=150,l=46,r=10,t=10,b=24,v=L.map(x=>+x[3]),lo0=Math.min(...v),hi0=Math.max(...v),pad=Math.max(1,(hi0-lo0)*.1),lo=Math.max(0,lo0-pad),hi=hi0+pad;
+  const X=i=>l+(W0-l-r)*i/(L.length-1),Y=y=>t+(H0-t-b)*(1-(y-lo)/(hi-lo||1));
+  const at=e=>{const R=svg.getBoundingClientRect(),x=(e.clientX-R.left)/R.width*W0;const i=Math.max(0,Math.min(L.length-1,Math.round((x-l)/(W0-l-r)*(L.length-1))));
+    cx.setAttribute('x1',X(i));cx.setAttribute('x2',X(i));cd.setAttribute('cx',X(i));cd.setAttribute('cy',Y(v[i]));cx.setAttribute('visibility','visible');cd.setAttribute('visibility','visible');
+    const d=i?v[i]-v[i-1]:0;tip.innerHTML=`<b>${esc(L[i][0])}</b> · ${fmt(v[i])} pts${i?` (${d>=0?'+':'−'}${fmt(Math.abs(d))})`:''} · ${fmt(L[i][6])} castles`};
+  svg.addEventListener('pointermove',at);svg.addEventListener('pointerdown',at)}
+function renderProfile(){const el=$('#plOut');const p=PROF&&P_(PROF);if(!p){el.innerHTML='';return}
+  if(!HIST){el.innerHTML='<p class="mute">Loading…</p>';hist().then(renderProfile);return}
+  const L=prows(p.id),cs=W.H.filter(h=>h.o===p.id).sort((a,b)=>b.t-a.t||b.p-a.p),f=cs.filter(h=>h.t===2).length,c=cs.filter(h=>h.t>=4).length,sd=staleDays(p.id);
+  const runs=[];for(const r of L){const a=r[5]==null?null:String(r[5]);if(!runs.length||runs[runs.length-1].a!==a)runs.push({a,from:r[0],to:r[0]});else runs[runs.length-1].to=r[0]}
+  const an=a=>a?esc(HIST.an.get(a)||aname(a)):'No alliance';
+  el.innerHTML=`<div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;background:var(--bg)">
+    <h2 style="margin:0">${esc(p.nick)}</h2><p class="mute" style="margin:2px 0 0">Rank ${p.rank} · ${fmt(p.points)} pts · ${p.a?esc(aname(p.a)):'No alliance'}${p.vac?' · on vacation':''}</p>
+    <div class="chips"><span><b>${cs.length}</b>${cs.length===1?'castle':'castles'}</span><span><b>${f}</b>${f===1?'fort':'forts'}</span><span><b>${c}</b>${c===1?'city':'cities'}</span>${sd?`<span><b>${sd}</b>${sd===1?'day':'days'} since points changed</span>`:''}</div>
+    <h3 style="margin-top:4px">Points by day</h3>${chart(L)}
+    <h3>Alliance history</h3>${runs.length?`<ul class="list">${runs.slice().reverse().map(r=>`<li><span class="nm"><b>${an(r.a)}</b><small>${r.from===r.to?esc(r.from):esc(r.from)+' to '+esc(r.to)}</small></span></li>`).join('')}</ul>`:'<p class="mute">No history yet.</p>'}
+    <div class="row" style="margin-top:8px"><button class="b" id="prMap">Show their castles on the map</button><a class="b" style="display:inline-flex;align-items:center;text-decoration:none" href="l+k://player?${esc(p.id)}&${W.world}">Open in game</a></div>
+    <h3>Castles (${cs.length})</h3><ul class="list">${cs.map(h=>`<li class="res" data-h="${esc(h.id)}"><span class="dot" style="background:${color(h)}"></span><span class="nm"><b>${esc(hname(h))}</b><small>${h.x}, ${h.y} · ${tname(h.t)} · ${fmt(h.p)} pts</small></span></li>`).join('')}</ul>
+    ${L.length>1?`<details><summary class="mute" style="cursor:pointer;padding:6px 0">Day by day table</summary><table><thead><tr><th>Day</th><th>Points</th><th>Castles</th><th>Alliance</th></tr></thead><tbody>${L.slice().reverse().map(r=>`<tr><td>${esc(r[0])}</td><td>${fmt(r[3])}</td><td>${fmt(r[6])}</td><td>${an(r[5]==null?null:String(r[5]))}</td></tr>`).join('')}</tbody></table></details>`:''}</div>`;
+  wireChart(el,L);
+  $('#prMap').onclick=()=>{hiOwner=p.id;if(cs.length)fit(cs);sheet(false);toast(cs.length+' castles of '+p.nick)}}
+function renderPlayers(){if(curTab!=='players')return;renderProfile();renderInactive()}
+$('#plQ').addEventListener('change',e=>{const v=e.target.value.trim().toLowerCase();if(!v||!W)return;const L=[...W.P.values()];const p=L.find(p=>p.nick.toLowerCase()===v)||L.find(p=>p.nick.toLowerCase().includes(v));if(p)showProfile(p.id);else $('#plOut').innerHTML='<p class="mute">No player matches that name.</p>'});
+$('#inMin').onchange=renderInactive;$('#inRing').onchange=()=>{if(!INACT.size)renderInactive();draw()};
+document.addEventListener('click',e=>{const r=e.target.closest('.pl[data-p],a.plink[data-p]');if(!r)return;e.preventDefault();showProfile(r.dataset.p)});
+
+/* ---------- timeline: replay the daily scans, every alliance in its own colour ---------- */
+async function tlOpen(){if(TL){tlClose();return}let m;try{m=await LKLock.manifest()}catch(e){toast('Could not load the list of scans');return}
+  const dates=(m.snapshots||[]).slice().sort();if(!dates.length){toast('No daily scans yet');return}
+  TL={dates,i:dates.length-1,timer:null,cache:new Map(),base:W,col:new Map([...W.A.values()].filter(a=>a.n).sort((a,b)=>b.n-a.n).slice(0,10).map((a,i)=>[a.id,TLPAL[i]]))};$('#legend').hidden=true;$('#tlBar').hidden=false;$('#zTl').classList.add('on');$('#tlR').max=dates.length-1;$('#tlR').value=TL.i;
+  if(dates.length<2)toast('Only one daily scan so far. The timeline grows each day.');tlLabel();draw();legend()}
+async function tlGo(i){if(!TL)return;i=Math.max(0,Math.min(TL.dates.length-1,i));TL.i=i;$('#tlR').value=i;const d=TL.dates[i];tlLabel(true);
+  let raw=TL.cache.get(d);if(!raw){try{raw=await LKLock.fetchJson('snapshots/'+d+'.enc')}catch(e){toast('Could not load '+d);return}if(!TL)return;TL.cache.set(d,raw);if(TL.cache.size>30)TL.cache.delete(TL.cache.keys().next().value)}
+  if(!TL||TL.i!==i)return;const sid=sel&&sel.id;ingest(raw,'timeline '+d);sel=sid?W.H.find(h=>h.id===sid)||null:null;tlLabel();renderCastle();draw();
+  const n=TL.dates[i+1];if(n&&!TL.cache.has(n))LKLock.fetchJson('snapshots/'+n+'.enc').then(r=>{if(TL)TL.cache.set(n,r)}).catch(()=>{})}
+// The 10 biggest alliances (by castles on the newest scan) keep one colour for the whole replay; everyone else is grey-blue.
+const TLPAL=['#f5b83d','#4cc3ff','#ff5c5c','#46c46a','#ff7ac6','#2ad4c0','#ff8a3d','#b6e04a','#9aa7ff','#d9b38c'];
+function tlc(a){return a&&TL&&TL.col.has(a)?TL.col.get(a):'#56657f'}
+function tlLabel(loading){if(!TL)return;const d=TL.dates[TL.i];$('#tlD').textContent=(loading?'Loading ':'')+d+' · day '+(TL.i+1)+' of '+TL.dates.length+(loading||!W?'':' · '+fmt(W.H.filter(h=>h.o).length)+' owned castles');
+  if(loading||!W)return;const A=[...W.A.values()].filter(a=>a.n).sort((a,b)=>b.n-a.n).slice(0,6);
+  $('#tlLeg').innerHTML=A.map(a=>`<span><span class="dot" style="background:${tlc(a.id)}"></span>${esc(a.name)} <b>${fmt(a.n)}</b></span>`).join('')}
+function tlPlay(){if(!TL)return;if(TL.timer){clearInterval(TL.timer);TL.timer=null;$('#tlP').innerHTML='&#9654; Play';return}
+  if(TL.i>=TL.dates.length-1)tlGo(0);$('#tlP').innerHTML='&#10074;&#10074; Pause';TL.timer=setInterval(()=>{if(!TL)return;if(TL.i>=TL.dates.length-1){tlPlay();return}tlGo(TL.i+1)},1200)}
+function tlClose(){if(!TL)return;clearInterval(TL.timer);W=TL.base;const sid=sel&&sel.id;TL=null;calcMine();sel=sid?W.H.find(h=>h.id===sid)||null:null;$('#tlBar').hidden=true;$('#legend').hidden=false;$('#zTl').classList.remove('on');$('#tlP').innerHTML='&#9654; Play';renderAll()}
+$('#zTl').onclick=tlOpen;$('#tlX').onclick=tlClose;$('#tlP').onclick=tlPlay;$('#tlPrev').onclick=()=>TL&&tlGo(TL.i-1);$('#tlNext').onclick=()=>TL&&tlGo(TL.i+1);$('#tlR').oninput=e=>TL&&tlGo(+e.target.value);
 function meLabel(){const p=P_(String(S.me));$('#meBtn').textContent=p?'You: '+p.nick:'You: pick player'}
 function openPick(){const p=P_(String(S.me));$('#pickIn').value=p?p.nick:'';$('#pickMsg').textContent='';$('#pick').hidden=false;setTimeout(()=>$('#pickIn').focus(),0)}
 function choosePlayer(v){v=String(v||'').trim();if(!v)return false;const L=[...W.P.values()];const p=L.find(p=>p.nick===v)||L.find(p=>p.nick.toLowerCase()===v.toLowerCase())||L.find(p=>p.nick.toLowerCase().includes(v.toLowerCase()));
