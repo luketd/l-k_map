@@ -1,0 +1,13 @@
+/*
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+
+/worlds/*
+  Cache-Control: no-cache
+
+/worlds.json
+  Cache-Control: no-cache
+
+/*.json.gz
+  Content-Type: application/octet-stream

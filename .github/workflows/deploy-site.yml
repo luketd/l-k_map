@@ -1,0 +1,30 @@
+name: Deploy site
+
+# Puts page changes live on lkmaps.org without waiting for the next scan.
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'changes.html', 'lk-unlock.js', 'site-config/**', 'scripts/build-site.sh']
+  workflow_dispatch: {}
+
+concurrency:
+  group: daily-scan
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          bash scripts/build-site.sh
+          npx -y wrangler@3 pages project create lkmaps --production-branch=main 2>/dev/null || true
+          npx -y wrangler@3 pages deploy dist --project-name=lkmaps --branch=main --commit-dirty=true
