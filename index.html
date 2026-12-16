@@ -465,7 +465,7 @@ function calcMine(){mine=W?W.H.filter(h=>h.o&&h.o===String(S.me)):[]}
 const P_=id=>W&&id?W.P.get(id):null, A_=id=>W&&id?W.A.get(id):null;
 const pname=id=>P_(id)?.nick||(id?'Player '+id:'');
 const aname=id=>A_(id)?.name||(id?'Alliance '+id:'');
-const hname=h=>h.n||(h.o?'(unnamed)':'Free castle');
+const hname=h=>h.n||'Free castle '+h.id;
 const prot=p=>p&&p.prot&&new Date(p.prot)>new Date();
 function status(h){if(!h.o)return'free';if(h.o===String(S.me))return'me';const pm=S.marks.p[h.o];if(pm)return pm;const me=P_(String(S.me));if(me&&me.a&&h.a===me.a)return'my';const am=h.a&&S.marks.a[h.a];return am||'u'}
 function hue(id){let x=0;for(const c of String(id))x=(x*31+c.charCodeAt(0))>>>0;return`hsl(${x%360} 55% 55%)`}
