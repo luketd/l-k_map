@@ -272,7 +272,7 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
     </section>
     <section class="pane" id="p-area" hidden>
       <h2>Area op</h2>
-      <p class="mute">Add your team, then switch the map to Area and drag boxes: Take for castles to capture, Hard fake for big fakes, and Fake for single-troop fakes (15 to 30 per person by default). The plan below updates as you go.</p>
+      <p class="mute">1. Add your team. 2. Pick enemy players to hit, or switch the map to Area and draw boxes. 3. Set the landing time. 4. Copy each player's orders from the Plan.</p>
       <div class="row" style="margin:6px 0"><select id="opSel" style="flex:1;width:auto" aria-label="Saved op"></select><button class="b sm" id="opNew">New op</button><button class="b sm" id="opDup">Copy</button><button class="b sm" id="opRen">Rename</button><button class="b sm" id="opDel">Delete</button></div>
       <div class="row" style="margin:0 0 6px"><span class="mute" style="flex:1;font-size:13px">Ops save as you go and sync to your account. Make a new op per attack and pick old ones here.</span><button class="b sm" id="opExp" title="Download this op as a file">Export</button><label class="b sm" style="display:inline-flex;align-items:center;cursor:pointer">Import<input type="file" id="opImp" accept=".json,application/json" hidden></label></div>
       <div class="row" id="opRenRow" hidden><input type="text" id="opName" style="flex:1;width:auto" aria-label="Op name"><button class="b sm" id="opRenOk">Save name</button></div>
@@ -280,24 +280,38 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
       <details class="sec" data-sec="team" open><summary>Team <span class="mute" id="secCount-team"></span></summary>
       <div class="row" style="margin:6px 0"><select id="tAll" style="flex:1;width:auto" aria-label="Alliance"></select><button class="b sm" id="tAllAdd">Add all members</button></div>
       <details style="margin:4px 0 8px"><summary class="mute" style="cursor:pointer;padding:4px 0">Or paste names</summary>
-      <textarea id="tPaste" placeholder="One per line: name, OT, castle caps, fort caps, city caps&#10;FM Luke, 45k, 3, 1, 0&#10;Red Dwarf, 60000, 4"></textarea></details>
-      <div class="row" style="margin-top:6px"><button class="b sm" id="tAdd">Add to team</button><button class="b sm" id="tMe">Add me</button><button class="b sm" id="tClear">Clear team</button></div>
-      <div class="row" style="margin-top:6px"><select id="rsSel" style="flex:1;width:auto" aria-label="Saved rosters"></select><button class="b sm" id="rsLoad" title="Adds the roster to the team as its own group">Add roster as group</button><button class="b sm" id="rsDel">Delete</button></div>
-      <div class="row" style="margin-top:6px"><input type="text" id="gName" placeholder="New group, e.g. Team 1" style="flex:1;width:auto"><button class="b sm" id="gAdd">Make group</button></div>
-      <div class="row" style="margin-top:6px"><input type="text" id="rsName" placeholder="Roster name, e.g. Legion main" style="flex:1;width:auto"><button class="b sm" id="rsSave">Save team as roster</button></div>
-      <div id="tTot" class="chips"></div><p class="mute" style="margin:10px 0 4px">Put players in groups with the menu under their name. OT is each player's troops for the op. It's optional: leave it blank and players get the minimum troops per target. Caps are how many castles, forts and cities each player can capture.</p>
+      <textarea id="tPaste" placeholder="One per line: name, OT, castle caps, fort caps, city caps&#10;FM Luke, 45k, 3, 1, 0&#10;Red Dwarf, 60000, 4"></textarea>
+      <div class="row" style="margin-top:6px"><button class="b sm" id="tAdd">Add to team</button></div></details>
+      <div class="row" style="margin-top:6px"><button class="b sm" id="tMe">Add me</button><button class="b sm" id="tClear">Clear team</button></div>
+      <div class="op">
+        <b>Groups</b> <span class="mute" style="font-size:13px">(optional)</span>
+        <p class="mute" style="margin:4px 0 6px;font-size:14px">Split the team so each target or area gets its own attackers, e.g. Team 1 hits the north and Team 2 the south. Make a group, pick it in the menu under each player's name, then add the group as attackers on a target or area below.</p>
+        <div class="row"><input type="text" id="gName" placeholder="Group name, e.g. Team 1" style="flex:1;width:auto"><button class="b sm" id="gAdd">Make group</button></div>
+      </div>
+      <div class="op">
+        <b>Saved rosters</b> <span class="mute" style="font-size:13px">(reuse a team in later ops)</span>
+        <p class="mute" style="margin:4px 0 6px;font-size:14px">Save who's on this team, with their OT and caps, so you don't type it again next op. Adding a saved roster puts its players in a group with the roster's name.</p>
+        <div class="row"><input type="text" id="rsName" placeholder="Name, e.g. Legion main" style="flex:1;width:auto"><button class="b sm" id="rsSave">Save this team</button></div>
+        <div class="row" style="margin-top:6px"><select id="rsSel" style="flex:1;width:auto" aria-label="Saved rosters"></select><button class="b sm" id="rsLoad">Add to team</button><button class="b sm" id="rsDel">Delete</button></div>
+      </div>
+      <div id="tTot" class="chips"></div><p class="mute" style="margin:10px 0 4px">OT is each player's troops for the op. It's optional: leave it blank and players get the minimum troops per target. Caps are how many castles, forts and cities each player can capture.</p>
       <div><table class="tteam"><thead><tr><th>Player</th><th>OT</th><th title="Castle captures">Castle</th><th title="Fortress captures">Fort</th><th title="City captures">City</th><th></th></tr></thead>
       <tbody id="tList"></tbody><tfoot><tr><td class="mute" style="font-size:13px;white-space:normal">Set for everyone</td><td><input type="text" id="tSetOt" placeholder="OT" aria-label="OT for everyone"></td><td><input type="number" min="0" id="tSetC" aria-label="Castle caps for everyone"></td><td><input type="number" min="0" id="tSetF" aria-label="Fort caps for everyone"></td><td><input type="number" min="0" id="tSetCi" aria-label="City caps for everyone"></td><td><button class="b sm" id="tSet">Set</button></td></tr></tfoot></table></div>
       </details>
+      <details class="sec" data-sec="targets" open><summary>Target players <span class="mute" id="secCount-targets"></span></summary>
+      <p class="mute">Pick an enemy player and what to do to them: <b>Take</b> captures their castles, <b>Hard fake</b> sends big fakes, <b>Fake</b> sends single-troop fakes. All their castles are picked to start. Untick any you want to leave out.</p>
+      <div class="row" style="margin:4px 0 8px"><input type="text" list="players" id="tpNew" placeholder="Enemy player's name" style="flex:1;width:auto"><span class="seg" id="tpKind"><button data-ak="take" class="on">Take</button><button data-ak="hard">Hard fake</button><button data-ak="fake">Fake</button></span><button class="b sm" id="tpAdd">Target</button></div>
+      <ul class="list" id="tgList"></ul>
+      </details>
       <details class="sec" data-sec="areas" open><summary>Areas <span class="mute" id="secCount-areas"></span></summary>
-      <div class="row" style="margin:4px 0 8px"><input type="text" list="players" id="tpNew" placeholder="Target a player's castles, e.g. an enemy" style="flex:1;width:auto"><select id="tpKind" style="width:auto" aria-label="Kind"><option value="take">Take</option><option value="hard">Hard fake</option><option value="fake">Fake</option></select><button class="b sm" id="tpAdd">Target</button></div>
+      <p class="mute">Switch the map to Area and drag boxes: Take, Hard fake or Fake. Everyone who owns a castle inside is listed under the areas, so you can skip a player or only fake them.</p>
       <ul class="list" id="arList"></ul>
-      </details>
-      <details class="sec" data-sec="enemy"><summary>Enemy players in your areas <span class="mute">(optional)</span> <span class="mute" id="secCount-enemy"></span></summary>
-      <p class="mute">Take: capture their castles in Take areas. Fake only: hard fake them instead of capturing. Skip: leave them alone everywhere. Set a whole alliance at once, or one player. Players on vacation or under attack protection start on Skip.</p>
+      <h3>Enemy players in your areas <span class="mute" id="secCount-enemy"></span></h3>
+      <p class="mute">Take: hit their castles as the area says. Fake only: hard fake them instead of capturing. Skip: leave them alone. Set a whole alliance at once, or one player. Players on vacation, under attack protection or marked Neutral start on Skip.</p>
       <div id="owList"></div>
+      <label class="ck"><input type="checkbox" id="qFree"> Also capture free castles (no owner) in Take areas</label>
       </details>
-      <details class="sec" data-sec="troops"><summary>Troops and timing <span class="mute">(optional)</span> <span class="mute" id="secCount-troops"></span></summary>
+      <details class="sec" data-sec="troops"><summary>Troops and timing <span class="mute" id="secCount-troops"></span></summary>
       <div class="grid2">
         <div><label for="qCapMin">Capture, min troops</label><input type="number" id="qCapMin" min="0" step="500"></div>
         <div><label for="qCapMax">Capture, max troops</label><input type="number" id="qCapMax" min="0" step="500"></div>
@@ -308,29 +322,27 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
         <div><label for="qFhMin">Fortress hard fake, min</label><input type="number" id="qFhMin" min="0" step="1000"></div>
         <div><label for="qFhMax">Fortress hard fake, max</label><input type="number" id="qFhMax" min="0" step="1000"></div>
         <div><label for="qHfPer">Hard fakes per target</label><input type="number" id="qHfPer" min="1" max="10"></div>
+        <div></div>
         <div><label for="qFkMin">Fakes per person, min</label><input type="number" id="qFkMin" min="0"></div>
         <div><label for="qFkMax">Fakes per person, max</label><input type="number" id="qFkMax" min="0"></div>
-        <div><label for="qUnit">Slowest unit</label><select id="qUnit"></select></div>
       </div>
+      <p class="mute">Fortresses and cities use the fortress troop numbers and go to the players with the most OT. Players only capture as many castles, forts and cities as their caps allow.</p>
+      <label class="ck"><input type="checkbox" id="qC2h"> Hard fake capture targets nobody can take</label>
       <h3>Landing</h3>
       <div class="grid2">
-        <div style="grid-column:1/-1"><label for="qLand">Land at</label><input type="datetime-local" step="1" id="qLand"></div>
+        <div><label for="qSun">SSR (night mode ends)</label><input type="time" id="qSun"></div>
+        <div><label for="qSsr">Land at SSR +</label><input type="text" id="qSsr" placeholder="1:00" inputmode="numeric" aria-describedby="qSsrHelp"></div>
+        <div style="grid-column:1/-1"><label for="qLand">Which is, in your time</label><input type="datetime-local" step="1" id="qLand"></div>
         <div><label for="qOffTake">Captures land (sec after)</label><input type="number" id="qOffTake" step="10"></div>
         <div><label for="qOffHard">Hard fakes land (sec after)</label><input type="number" id="qOffHard" step="10"></div>
         <div><label for="qOffFake">Fakes land (sec after)</label><input type="number" id="qOffFake" step="10"></div>
-        <div><label for="qWin">Spread each group over (sec)</label><input type="number" id="qWin" min="0" step="10"></div>
-        <div><label for="qSun">Sunrise (night ends)</label><input type="time" id="qSun"></div>
-        <div><label for="qNight">Night starts</label><input type="time" id="qNight"></div>
-        <div><label for="qBd">First battle after landing (min)</label><input type="number" id="qBd" min="0"></div>
+        <div><label for="qWin">Spread each kind over (sec)</label><input type="number" id="qWin" min="0" step="10"></div>
+        <div><label for="qNight">Night mode starts</label><input type="time" id="qNight"></div>
       </div>
-      <p class="mute">Negative seconds land before the main time. Night mode (default 1:31 to 9:31 AM, your time) means more attacker losses, and it's judged by when the battle starts, not the landing. Times are in your own time zone.</p>
-      <div class="row"><button class="b sm" id="qAfterSun">First battle 2 min after next sunrise</button></div>
-      <label>Hit castles owned by (free castles only count for captures)</label>
-      <div class="row" id="qSt"></div>
-      <label>Capture these types</label>
-      <div class="row" id="qCt"></div>
-      <p class="mute">Fortresses and cities use the fortress troop numbers and go first to the players with the most OT. Hard fakes on them lean the same way.</p>
-      <label class="ck"><input type="checkbox" id="qC2h"> Hard fake capture targets nobody can take</label>
+      <p class="mute" id="qSsrHelp">Type hours and minutes after SSR, e.g. 1:00 to land at SSR + 1 hour. The orders say "SSR+1:00:00" so everyone lands together whatever their time zone. Negative seconds land before the main time. Spread: the captures (and each other kind) don't all land in the same second. They land one after another, north to south, across this many seconds.</p>
+      <h3>Message preview</h3>
+      <div class="row" style="margin:4px 0"><label for="qPrev" style="margin:0">Orders for</label><select id="qPrev" style="flex:1;width:auto" aria-label="Player to preview"></select></div>
+      <div id="qPrevOut"></div>
       </details>
       <details class="sec" data-sec="plan" open><summary>Plan <span class="mute" id="secCount-plan"></span></summary>
       <div id="plSum"></div>
@@ -340,7 +352,7 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
       <label class="ck"><input type="checkbox" id="qNames"> Put the castle name before each link</label>
       <p class="mute">Each player's orders are split into messages of at most 1,024 characters.</p>
       <div class="warn" id="plFocus" hidden>Map shows only <b id="plFocusName"></b>'s targets. <button class="b sm" id="plFocusOff">Show everyone</button></div>
-      <textarea id="plText" hidden readonly aria-label="Orders text"></textarea>
+      <details id="plTextBox"><summary class="mute" style="cursor:pointer;padding:6px 0">Preview everything Copy all orders copies</summary><textarea id="plText" readonly aria-label="Orders text" style="min-height:220px"></textarea></details>
       <div id="plList"></div>
       </details>
     </section>
@@ -405,7 +417,7 @@ const TYPES={0:'Castle',2:'Fortress',4:'City'};
 const tname=t=>TYPES[t]||('Type '+t);
 const MARK={f:'Friendly',e:'Enemy',n:'Neutral',my:'My alliance'};
 const DEF={v:2,saved:0,me:'',marks:{a:{'12':'f'},p:{}},ac:{},colors:{me:'#8e44d6',my:'#f0c419',f:'#2e9e4f',e:'#d8352a',n:'#8d9488'},colorAll:false,dist:'hex',unit:0,
- aop:{team:[],areas:[],ex:[],capMin:8000,capMax:15000,hfMin:5000,hfMax:10000,hfPer:1,fkMin:15,fkMax:30,ftMin:40000,ftMax:60000,fhMin:20000,fhMax:40000,ct:['0','2'],lock:{},offs:{take:0,hard:0,fake:0},win:60,sunrise:'09:31',night:'01:31',bdelay:10,snap:null,unit:0,land:'',st:['e','u'],skip:[],inc:[],pm:{},cap2hf:true},
+ aop:{team:[],areas:[],ex:[],capMin:8000,capMax:15000,hfMin:5000,hfMax:10000,hfPer:1,fkMin:5,fkMax:20,ftMin:40000,ftMax:60000,fhMin:20000,fhMax:40000,ct:['0','2'],lock:{},offs:{take:0,hard:0,fake:0},win:60,sunrise:'09:31',night:'01:31',bdelay:0,snap:null,unit:0,land:'',st:['e','u'],skip:[],inc:[],pm:{},cap2hf:true},
  units:[['Spearman',11.6667],['Swordsman',13.3333],['Archer',8.3333],['Crossbowman',10],['Armoured horseman',5],['Lancer horseman',6.6667],['Handcart',13.3333],['Oxcart',16.6667],['Berserker',7],['Nordic archer',6.5],['Axe Rider',6],['Ballista',7.5],['Trebuchet',7]],uv:3,res:{map:true,compass:true},rs:{},ops:[]};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function merge(d){const s=Object.assign(clone(DEF),d||{});if(d&&!(d.v>=2)&&d.colors){d.colors.me=DEF.colors.me;d.colors.f=DEF.colors.f}s.v=2;s.marks=Object.assign({a:{},p:{}},s.marks||{});s.marks.a=s.marks.a||{};s.marks.p=s.marks.p||{};s.colors=Object.assign(clone(DEF.colors),s.colors||{});if(!Array.isArray(s.units)||!s.units.length)s.units=clone(DEF.units);
@@ -418,7 +430,7 @@ function merge(d){const s=Object.assign(clone(DEF),d||{});if(d&&!(d.v>=2)&&d.col
   s.res=Object.assign({map:true,compass:true},s.res||{});if(!s.rs||typeof s.rs!=='object')s.rs={};if(!Array.isArray(s.ops))s.ops=[];s.ac=s.ac||{};s.aop=Object.assign(clone(DEF.aop),s.aop||{});for(const k of['team','areas','ex','st','skip','inc','ct'])if(!Array.isArray(s.aop[k]))s.aop[k]=clone(DEF.aop[k]);if(!s.aop.pm||typeof s.aop.pm!=='object')s.aop.pm={};for(const id of s.aop.skip)s.aop.pm[id]='skip';for(const id of s.aop.inc)s.aop.pm[id]='take';s.aop.skip=[];s.aop.inc=[];s.oplist=Array.isArray(s.oplist)&&s.oplist.length?s.oplist:[{id:'op1',name:'Op 1',aop:s.aop}];s.oplist.forEach(o=>o.aop=fixAop(o.aop));
   const cur=s.oplist.find(o=>o.id===s.opcur)||s.oplist[0];s.opcur=cur.id;s.aop=cur.aop;s.rosters=Array.isArray(s.rosters)?s.rosters:[];return s}
 function fixAop(a){a=Object.assign(clone(DEF.aop),a||{});for(const k of['team','areas','ex','st','skip','inc','ct'])if(!Array.isArray(a[k]))a[k]=clone(DEF.aop[k]);if(!a.pm||typeof a.pm!=='object')a.pm={};for(const id of a.skip)a.pm[id]='skip';for(const id of a.inc)a.pm[id]='take';a.skip=[];a.inc=[];
-  if(!a.lock||typeof a.lock!=='object')a.lock={};a.offs=Object.assign({take:0,hard:0,fake:0},a.offs||{});if(!a.night)a.night='01:31';if(a.bdelay==null)a.bdelay=10;return a}
+  if(!a.lock||typeof a.lock!=='object')a.lock={};a.offs=Object.assign({take:0,hard:0,fake:0},a.offs||{});if(!a.night)a.night='01:31';a.bdelay=0;if(!a.fkv){if(+a.fkMin===15&&+a.fkMax===30){a.fkMin=5;a.fkMax=20}a.fkv=1}return a}
 let S=merge(null);
 function loadState(){S=merge(null);try{const l=localStorage.getItem(KEY);if(l)S=merge(JSON.parse(l))}catch(e){}}
 loadState();
@@ -809,7 +821,9 @@ $('#oCopy').onclick=()=>{const t=S.ops.filter(o=>o.st!=='done').map(o=>{const h=
 
 /* ---------- area op ---------- */
 let PLAN=null,PLAN_OW=new Map(),focusP=null;const openA=new Set(),openP=new Set(),openS=new Set();
-function pmode(id){const m=S.aop.pm[id];if(m)return m;const p=P_(id);return p&&(p.vac||prot(p))?'skip':'take'}
+function pmode(id){const m=S.aop.pm[id];if(m)return m;const p=P_(id);return p&&(p.vac||prot(p)||status({o:id,a:p.a})==='n')?'skip':'take'}
+// Players targeted by name (Target players): their kind wins over drawn areas, and owner marks don't filter them.
+function tpKinds(){const m=new Map();for(const a of S.aop.areas)for(const id of a.tp||[])if(!m.has(id))m.set(id,a.k);return m}
 const PM={take:'Take',fake:'Fake only',skip:'Skip'};
 const pmSeg=(kind,id,cur)=>`<span class="seg pmseg" data-pk="${kind}" data-id="${esc(id)}">${Object.keys(PM).map(v=>`<button data-v="${v}" class="${cur===v?'on':''}">${PM[v]}</button>`).join('')}</span>`;
 const norm=x=>String(x||'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -820,8 +834,9 @@ function matchP(name){const n=norm(name);if(!n||!W)return null;const L=[...W.P.v
 const num=v=>{v=String(v||'').trim().toLowerCase().replace(/[, ]/g,'');const k=v.endsWith('k');const x=parseFloat(v);return Number.isFinite(x)?Math.round(k?x*1000:x):0};
 const r100=x=>Math.floor(x/100)*100;
 function toggleEx(id){const i=S.aop.ex.indexOf(id);i>=0?S.aop.ex.splice(i,1):S.aop.ex.push(id);save();replan();draw();if(curTab==='area')renderArea()}
-function replan(){if(!W){PLAN=null;return}const Q=S.aop,ex=new Set(Q.ex),st=new Set(Q.st),skip=new Set(Q.skip),inc=new Set(Q.inc);
-  const blocked=h=>h.o&&pmode(h.o)==='skip',fakeOnly=h=>h.o&&pmode(h.o)==='fake';
+function replan(){if(!W){PLAN=null;return}const Q=S.aop,ex=new Set(Q.ex),st=new Set(['e','u','n',...(Q.st.includes('free')?['free']:[])]),TK=tpKinds();
+  const tpOn=h=>{if(!h.o||!TK.has(h.o))return false;const p=P_(h.o);return!(p&&(p.vac||prot(p)))};
+  const blocked=h=>h.o&&!TK.has(h.o)&&pmode(h.o)==='skip',fakeOnly=h=>h.o&&!TK.has(h.o)&&pmode(h.o)==='fake';
   const team=Q.team.map(m=>({m,p:m.pid&&P_(m.pid),ot:+m.ot||0,cap:{c:+m.caps||0,f:+m.fc||0,ci:+m.cc||0},nt:{c:0,f:0,ci:0}})).filter(x=>x.p);for(const x of team){x.caps=x.cap.c+x.cap.f+x.cap.ci;x.unl=!(x.ot>0)}
   const kt=t=>t.t>=4?'ci':t.t>=2?'f':'c';
   for(const x of team){x.cs=W.H.filter(h=>h.o===x.p.id);x.rem=x.unl?Infinity:x.ot;x.nc=0;x.orders=[]}
@@ -832,11 +847,11 @@ function replan(){if(!W){PLAN=null;return}const Q=S.aop,ex=new Set(Q.ex),st=new 
   const okMemo=new Map(),ok=(x,t)=>{const k=x.p.id+'|'+t.id;let v=okMemo.get(k);if(v!=null)return v;const A=Q.areas.filter(a=>inBox(t,a)),G=A.filter(a=>aSet.get(a).size);
     v=G.length?G.some(a=>aSet.get(a).has(x.p.id)):!bound.has(x.p.id);okMemo.set(k,v);return v};
   const take=Q.areas.filter(a=>a.k==='take'),hard=Q.areas.filter(a=>a.k==='hard'),fake=Q.areas.filter(a=>a.k==='fake');
-  const ct=new Set(Q.ct),tt=h=>String(h.t>=4?4:h.t>=2?2:0),isFt=h=>h.t>=2;
-  const capT=W.H.filter(h=>!ex.has(h.id)&&!blocked(h)&&!fakeOnly(h)&&ct.has(tt(h))&&take.some(a=>inBox(h,a))&&st.has(status(h)));
-  const hostile=h=>h.o&&!ex.has(h.id)&&!blocked(h)&&st.has(status(h));
-  const hardT=W.H.filter(h=>hostile(h)&&(hard.some(a=>inBox(h,a))||(fakeOnly(h)&&take.some(a=>inBox(h,a))))&&!capT.includes(h));
-  const fakeT=W.H.filter(h=>hostile(h)&&fake.some(a=>inBox(h,a))&&!capT.includes(h)&&!hardT.includes(h));
+  const isFt=h=>h.t>=2,inK=(h,k,L)=>h.o&&TK.has(h.o)?tpOn(h)&&TK.get(h.o)===k:L.some(a=>a.x0!=null&&inBox(h,a));
+  const capT=W.H.filter(h=>!ex.has(h.id)&&(tpOn(h)?TK.get(h.o)==='take':!blocked(h)&&!fakeOnly(h)&&inK(h,'take',take)&&st.has(status(h))));
+  const hostile=h=>h.o&&!ex.has(h.id)&&(tpOn(h)||(!TK.has(h.o)&&!blocked(h)&&st.has(status(h))));
+  const capS=new Set(capT),hardT=W.H.filter(h=>hostile(h)&&(inK(h,'hard',hard)||(fakeOnly(h)&&inK(h,'take',take)))&&!capS.has(h)),hardS=new Set(hardT);
+  const fakeT=W.H.filter(h=>hostile(h)&&inK(h,'fake',fake)&&!capS.has(h)&&!hardS.has(h));
   // captures: fortresses first, leaning to the players with the most OT; then castles by nearest
   const cNeed=t=>isFt(t)?+Q.ftMin:+Q.capMin,cMax=t=>isFt(t)?+Q.ftMax:+Q.capMax,hNeed=t=>isFt(t)?+Q.fhMin:+Q.hfMin,hMax=t=>isFt(t)?+Q.fhMax:+Q.hfMax;
   const done=new Map();let pairs;const ID=W.ID||(W.ID=new Map(W.H.map(h=>[h.id,h])));const byP=new Map(team.map(x=>[x.p.id,x]));const lockedT=new Set(),lockH=[];
@@ -870,6 +885,10 @@ function replan(){if(!W){PLAN=null;return}const Q=S.aop,ex=new Set(Q.ex),st=new 
 const landD=()=>S.aop.land?new Date(S.aop.land):null;
 function landAt(o){const l=landD();return l?new Date(l.getTime()+(o.lo||0)*1000):null}
 function sendAt(o){const m=o.d*spd(S.aop.unit,o.c),l=landAt(o);return{m,land:l,send:l?new Date(l-m*60000):null}}
+// SSR = when night mode ends. Landing times in orders are written as SSR+h:mm:ss so players in any time zone read them the same.
+function ssrNear(d){const sr=hm(S.aop.sunrise);if(sr==null||!d)return null;const b=new Date(d);b.setHours(0,sr,0,0);let best=null;for(const k of[-1,0,1]){const c=new Date(b);c.setDate(c.getDate()+k);if(!best||Math.abs(d-c)<Math.abs(d-best))best=c}return best}
+function ssrStr(d){const b=ssrNear(d);if(!b)return tshort(d);let s=Math.round((d-b)/1000);const sg=s<0?'−':'+';s=Math.abs(s);const z=n=>String(n).padStart(2,'0');return`SSR${sg}${Math.floor(s/3600)}:${z(Math.floor(s%3600/60))}:${z(s%60)}`}
+function ssrOffOf(d){const b=ssrNear(d);if(!b)return'';const m=Math.round((d-b)/60000),a=Math.abs(m);return(m<0?'-':'')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0')}
 const hm=v=>{const m=/^(\d\d?):(\d\d)/.exec(v||'');return m?+m[1]*60+ +m[2]:null};
 function isNight(d){const sr=hm(S.aop.sunrise),ns=hm(S.aop.night);if(sr==null||!d)return false;const m=d.getHours()*60+d.getMinutes();if(ns==null)return m<sr;return ns<sr?(m>=ns&&m<sr):(m>=ns||m<sr)}
 const tshort=d=>d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -880,7 +899,7 @@ const MSGMAX=1024;
 function cline(t){const l=`l+k://coordinates?${t.x},${t.y}&${W.world}`;return S.aop.names?`${hname(t)} ${l}`:l}
 function playerMsgs(x){const ord=k=>x.orders.filter(o=>o.k===k).sort((a,b)=>b.d-a.d);
   const uniq=L=>{const m=new Map();for(const o of L)m.set(o.t,(m.get(o.t)||0)+1);return[...m].map(([t,n])=>cline(t)+(n>1?' x'+n:''))};
-  const lt=k=>{const L=x.orders.filter(o=>o.k===k).map(o=>landAt(o)).filter(Boolean);if(!L.length)return'';const a=new Date(Math.min(...L)),b=new Date(Math.max(...L));return' (land '+tshort(a)+(b-a>=1000?'–'+tshort(b):'')+')'};
+  const lt=k=>{const L=x.orders.filter(o=>o.k===k).map(o=>landAt(o)).filter(Boolean);if(!L.length)return'';const a=new Date(Math.min(...L)),b=new Date(Math.max(...L));return' (land '+ssrStr(a)+(b-a>=1000?' to '+ssrStr(b):'')+')'};
   const secs=[['Real Attacks',uniq(ord('take')),lt('take')],['Hard Attacks',uniq(ord('hard')),lt('hard')],['Fakes',uniq(ord('fake')),lt('fake')]].filter(z=>z[1].length);
   const msgs=[];let cur='';const push=()=>{if(cur.trim())msgs.push(cur.replace(/\n+$/,''));cur=''};
   for(const[h,L,tl]of secs){let head=h+tl+':';if(cur&&(cur+'\n'+head+'\n'+L[0]).length>MSGMAX)push();cur+=(cur?'\n':'')+head+'\n';
@@ -890,7 +909,7 @@ function playerText(x){const K={take:0,hard:1,fake:2};const L=x.orders.slice().s
   return`${x.p.nick}: ${x.nc} captures, ${x.orders.filter(o=>o.k==='hard').length} hard fakes, ${x.orders.filter(o=>o.k==='fake').length} fakes${l?' · all land '+tfmt(l):''} · ${S.units[S.aop.unit]?.[0]||''} speed\n`+L.map(oline).join('\n')}
 function lockSel(t){const Q=S.aop,L=Q.lock[t.id],cur=Q.ex.includes(t.id)?'ex':L?L.k+'|'+L.pid:'';const tm=(PLAN?PLAN.team:[]);
   return`<select class="plock" data-h="${esc(t.id)}" aria-label="Who hits this target" style="min-height:34px;padding:3px 6px;font-size:14px;width:auto;max-width:150px"><option value="">${L?'Auto':'Auto ✓'}</option>${tm.map(x=>`<option value="take|${esc(x.p.id)}" ${cur==='take|'+x.p.id?'selected':''}>🔒 Cap: ${esc(x.p.nick)}</option>`).join('')}${tm.map(x=>`<option value="hard|${esc(x.p.id)}" ${cur==='hard|'+x.p.id?'selected':''}>🔒 HF: ${esc(x.p.nick)}</option>`).join('')}<option value="ex" ${cur==='ex'?'selected':''}>Leave out</option></select>`}
-const battleAt=o=>{const l=landAt(o);return l?new Date(l.getTime()+(+S.aop.bdelay||0)*60000):null};
+const battleAt=o=>landAt(o);
 function night(o){const l=battleAt(o);return l&&isNight(l)?' style="background:light-dark(#efe1f7,#2c2236)" title="Lands at night"':''}
 function setLock(id,v){const Q=S.aop;delete Q.lock[id];Q.ex=Q.ex.filter(x=>x!==id);if(v==='ex')Q.ex.push(id);else if(v){const[k,pid]=v.split('|');Q.lock[id]={k,pid}}save();replan();draw();renderArea();renderCastle()}
 function snapNow(){const P=PLAN;if(!P)return null;const t={};for(const o of[...P.caps,...P.hards,...P.fakes]){const h=o.t;if(t[h.id])continue;t[h.id]=[h.o||'',h.o?pname(h.o):'',h.p,h.a?aname(h.a):'']}return{scan:W.scan||'',t}}
@@ -923,46 +942,65 @@ $('#gAdd').onclick=()=>{const n=$('#gName').value.trim();if(!n){toast('Type a gr
 $('#tList').addEventListener('click',e=>{const h=e.target.closest('.tgh');if(!h)return;const g=h.dataset.g,Q=S.aop;
   if(e.target.closest('.gsv')){const L=Q.team.filter(m=>m.g===g);const r=S.rosters.find(r=>r.name===g);if(r)r.team=clone(L);else S.rosters.push({name:g,team:clone(L)});save();renderOpBar();toast('Roster saved: '+g+' ('+L.length+' players)')}
   if(e.target.closest('.gdl')){for(const m of Q.team)if(m.g===g)delete m.g;Q.gl=(Q.gl||[]).filter(x=>x!==g);for(const a of Q.areas)if(a.gids)a.gids=a.gids.filter(x=>x!==g);save();replan();renderArea();draw()}});
+// Who attacks an area or a targeted player: anyone on the team, or only the groups and players picked here.
+function attackers(a){const Q=S.aop,TM=Q.team.filter(m=>m.pid&&P_(m.pid)),GN=gNames(),pids=(a.pids||[]).filter(id=>P_(id)),gids=(a.gids||[]).filter(g=>GN.includes(g)),cnt=new Map();for(const x of PLAN?PLAN.team:[])for(const o of x.orders)if(inBox(o.t,a))cnt.set(x.p.id,(cnt.get(x.p.id)||0)+1);
+  return`<div class="apl" style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="mute" style="font-size:13px">Attackers:</span>${gids.map(g=>`<span class="chip"><b>${esc(g)}</b><small class="mute">group of ${TM.filter(m=>m.g===g).length}</small><button class="apx" data-g="${esc(g)}" aria-label="Take group ${esc(g)} off this area">✕</button></span>`).join('')}${pids.map(id=>`<span class="chip">${esc(pname(id))}<small class="mute">${cnt.get(id)||0} hits</small><button class="apx" data-p="${esc(id)}" aria-label="Take ${esc(pname(id))} off this area">✕</button></span>`).join('')}
+      <select class="aps" aria-label="Put a player in this area" style="width:auto;min-height:32px;padding:3px 6px;font-size:14px"><option value="">${pids.length||gids.length?'+ Add group or player':'Anyone on the team ▾ (pick a group or players)'}</option>${GN.filter(g=>!gids.includes(g)).length?`<optgroup label="Groups">${GN.filter(g=>!gids.includes(g)).map(g=>`<option value="g:${esc(g)}">${esc(g)}</option>`).join('')}</optgroup><optgroup label="Players">`:''}${TM.filter(m=>!pids.includes(m.pid)).map(m=>`<option value="${esc(m.pid)}">${esc(P_(m.pid).nick)}${Q.areas.some(b=>b!==a&&(b.pids||[]).includes(m.pid))?' (in another area)':''}</option>`).join('')}${GN.length?'</optgroup>':''}</select></div>`}
+// Target players: every castle of a named player, as Take, Hard fake or Fake. Unticked castles go on the op's leave-out list.
+const openT=new Set();
+function renderTargets(){const Q=S.aop,ex=new Set(Q.ex),T=Q.areas.filter(a=>a.x0==null);
+  $('#secCount-targets').textContent=T.length?'· '+T.length+(T.length===1?' player':' players'):'';
+  $('#tgList').innerHTML=T.map(a=>{const ids=a.tp||[],C=W.H.filter(h=>ids.includes(h.o)).sort((x,y)=>y.t-x.t||y.p-x.p),on=C.filter(h=>!ex.has(h.id)).length,p0=P_(ids[0]);
+    const warn=ids.map(id=>P_(id)).filter(p=>p&&(p.vac||prot(p))).map(p=>`<p class="warn" style="margin:4px 0">${esc(p.nick)} is ${p.vac?'on vacation':'under attack protection'}, so they can't be hit right now.</p>`).join('');
+    return`<li data-a="${esc(a.id)}" style="flex-wrap:wrap;row-gap:6px"><span class="nm" style="flex-basis:100%"><b>🎯 ${ids.map(id=>esc(pname(id))).join(', ')}</b><small>${on} of ${C.length} castles picked${p0&&p0.a?' · '+esc(aname(p0.a)):''}</small></span><span class="seg tks" role="group" aria-label="What to do">${['take','hard','fake'].map(k=>`<button data-ak="${k}" class="${a.k===k?'on':''}">${AK[k][0]}</button>`).join('')}</span><button class="b sm az">Zoom in</button><button class="b sm ad" aria-label="Stop targeting">✕</button>
+    ${warn?`<div style="flex-basis:100%">${warn}</div>`:''}
+    <details class="tgc" data-a="${esc(a.id)}" style="flex-basis:100%" ${openT.has(a.id)?'open':''}><summary class="mute" style="cursor:pointer;padding:4px 0">Pick castles (${on} of ${C.length})</summary><div class="row" style="margin:4px 0"><button class="b sm tga">Pick all</button><button class="b sm tgn">Pick none</button></div><ul class="list">${C.map(h=>`<li><label class="ck" style="margin:0;flex:1;cursor:pointer"><input type="checkbox" class="tgx" data-h="${esc(h.id)}" ${ex.has(h.id)?'':'checked'}> <span class="nm"><b>${esc(hname(h))}</b><small>${esc(tname(h.t))} · ${fmt(h.p)} pts · ${h.x}, ${h.y}</small></span></label></li>`).join('')}</ul></details>
+    ${attackers(a)}</li>`}).join('')||'<li class="mute">No players targeted yet.</li>'}
+// Message preview in Troops and timing: what one player gets when you copy their orders.
+let prevP='';
+function renderPreview(){const P=PLAN,sel=$('#qPrev'),T=P?P.team.filter(x=>x.orders.length):[];if(!T.some(x=>x.p.id===prevP))prevP=T[0]?T[0].p.id:'';
+  sel.innerHTML=T.length?T.map(x=>`<option value="${esc(x.p.id)}" ${x.p.id===prevP?'selected':''}>${esc(x.p.nick)} (${x.orders.length} hits)</option>`).join(''):'<option value="">No orders yet</option>';
+  const x=T.find(x=>x.p.id===prevP);$('#qPrevOut').innerHTML=x?playerMsgs(x).map((m,j,M)=>`<div class="op"><div class="row" style="justify-content:space-between"><b>Message ${j+1} of ${M.length}</b><span class="mute">${m.length}/${MSGMAX}</span></div><pre style="white-space:pre-wrap;font-size:13px;margin:6px 0 0">${esc(m)}</pre></div>`).join(''):'<p class="mute">Add a team and a target to see the orders each player gets.</p>';
+  if(P)$('#plText').value=allOrders()}
+function allOrders(){const P=PLAN;return P.team.filter(x=>x.orders.length).map(x=>{const M=playerMsgs(x);return`===== ${x.p.nick} =====\n`+M.map((m,i)=>(M.length>1?`--- message ${i+1} of ${M.length} ---\n`:'')+m).join('\n\n')}).join('\n\n')+(P.unCaps.length?`\n\nUNCOVERED: `+P.unCaps.map(t=>`${hname(t)} (${t.x},${t.y})`).join(', '):'')}
 function renderArea(){if(!W)return;const Q=S.aop;replan();renderOpBar();
   renderTeam();
   {const sel=$('#tAll'),cur=sel.value||String((P_(String(S.me))||{}).a||''),A=[...W.A.values()].filter(a=>a.pc).sort((a,b)=>b.pc-a.pc||b.points-a.points);
    sel.innerHTML='<option value="">Pick an alliance…</option>'+A.map(a=>`<option value="${esc(a.id)}" ${a.id===cur?'selected':''}>${esc(a.name)} (${a.pc} players)</option>`).join('')}
   const TM=Q.team.filter(m=>m.pid&&P_(m.pid)),GN=gNames();
-  $('#arList').innerHTML=Q.areas.map((a,ai)=>{const L=inArea(a),pids=(a.pids||[]).filter(id=>P_(id)),gids=(a.gids||[]).filter(g=>GN.includes(g)),cnt=new Map();for(const x of PLAN?PLAN.team:[])for(const o of x.orders)if(inBox(o.t,a))cnt.set(x.p.id,(cnt.get(x.p.id)||0)+1);
-    return`<li data-a="${esc(a.id)}" style="flex-wrap:wrap;row-gap:6px"><button class="tag ${a.k} ak" style="border:0;cursor:pointer;min-height:28px" title="Change kind">${AK[a.k][0]} ▾</button><span class="nm"><input type="text" class="an" value="${esc(a.name||'')}" placeholder="Area ${ai+1}" aria-label="Area name" style="min-height:32px;padding:3px 8px;font-weight:700"><small>${a.x0==null?'Player targets':a.poly?'Polygon, '+a.poly.length+' corners':`${a.x0}–${a.x1}, ${a.y0}–${a.y1}`} · ${L.length} castles, ${L.filter(h=>h.o&&!['me','my','f'].includes(status(h))).length} not friendly</small></span><button class="b sm az">Zoom in</button><button class="b sm ad" aria-label="Remove area">✕</button>
-    <div class="apl" style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center">${(a.tp||[]).map(id=>`<span class="chip" style="border-color:${AK[a.k][1]}">🎯 ${esc(pname(id))}<small class="mute">${W.H.filter(h=>h.o===id).length} castles</small><button class="atx" data-p="${esc(id)}" aria-label="Stop targeting ${esc(pname(id))}">✕</button></span>`).join('')}<input type="text" list="players" class="atp" placeholder="🎯 Target a player" aria-label="Target all castles of a player" style="width:150px;min-height:32px;padding:3px 8px;font-size:14px"></div>
-    <div class="apl" style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="mute" style="font-size:13px">Attackers:</span>${gids.map(g=>`<span class="chip"><b>${esc(g)}</b><small class="mute">group of ${TM.filter(m=>m.g===g).length}</small><button class="apx" data-g="${esc(g)}" aria-label="Take group ${esc(g)} off this area">✕</button></span>`).join('')}${pids.map(id=>`<span class="chip">${esc(pname(id))}<small class="mute">${cnt.get(id)||0} hits</small><button class="apx" data-p="${esc(id)}" aria-label="Take ${esc(pname(id))} off this area">✕</button></span>`).join('')}
-      <select class="aps" aria-label="Put a player in this area" style="width:auto;min-height:32px;padding:3px 6px;font-size:14px"><option value="">${pids.length||gids.length?'+ Add group or player':'Anyone on the team ▾ (pick a group or players)'}</option>${GN.filter(g=>!gids.includes(g)).length?`<optgroup label="Groups">${GN.filter(g=>!gids.includes(g)).map(g=>`<option value="g:${esc(g)}">${esc(g)}</option>`).join('')}</optgroup><optgroup label="Players">`:''}${TM.filter(m=>!pids.includes(m.pid)).map(m=>`<option value="${esc(m.pid)}">${esc(P_(m.pid).nick)}${Q.areas.some(b=>b!==a&&(b.pids||[]).includes(m.pid))?' (in another area)':''}</option>`).join('')}${GN.length?'</optgroup>':''}</select></div></li>`}).join('')||'<li class="mute">No areas yet. Switch the map to Area and drag a box.</li>';
+  renderTargets();
+  $('#arList').innerHTML=Q.areas.map((a,ai)=>{if(a.x0==null)return'';const L=inArea(a);
+    return`<li data-a="${esc(a.id)}" style="flex-wrap:wrap;row-gap:6px"><button class="tag ${a.k} ak" style="border:0;cursor:pointer;min-height:28px" title="Change kind">${AK[a.k][0]} ▾</button><span class="nm"><input type="text" class="an" value="${esc(a.name||'')}" placeholder="Area ${Q.areas.filter(b=>b.x0!=null).indexOf(a)+1}" aria-label="Area name" style="min-height:32px;padding:3px 8px;font-weight:700"><small>${a.x0==null?'Player targets':a.poly?'Polygon, '+a.poly.length+' corners':`${a.x0}–${a.x1}, ${a.y0}–${a.y1}`} · ${L.length} castles, ${L.filter(h=>h.o&&!['me','my','f'].includes(status(h))).length} not friendly</small></span><button class="b sm az">Zoom in</button><button class="b sm ad" aria-label="Remove area">✕</button>
+    ${(a.tp||[]).length?`<div class="apl" style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center">${(a.tp||[]).map(id=>`<span class="chip" style="border-color:${AK[a.k][1]}">🎯 ${esc(pname(id))}<small class="mute">${W.H.filter(h=>h.o===id).length} castles</small><button class="atx" data-p="${esc(id)}" aria-label="Stop targeting ${esc(pname(id))}">✕</button></span>`).join('')}</div>`:''}
+    ${attackers(a)}</li>`}).join('')||'<li class="mute">No areas yet. Switch the map to Area and drag a box.</li>';
   ['capMin','capMax','hfMin','hfMax','ftMin','ftMax','fhMin','fhMax','hfPer','fkMin','fkMax'].forEach(k=>{const e=$('#q'+k[0].toUpperCase()+k.slice(1));if(document.activeElement!==e)e.value=Q[k]});
-  $('#qUnit').innerHTML=S.units.map((u,i)=>`<option value="${i}" ${i==Q.unit?'selected':''}>${esc(u[0])}</option>`).join('');if(document.activeElement!==$('#qLand'))$('#qLand').value=Q.land;
-  $('#qSt').innerHTML=[['e','Enemy'],['u','Unmarked'],['n','Neutral'],['free','Free (no owner)']].map(([k,l])=>`<label class="ck"><input type="checkbox" value="${k}" ${Q.st.includes(k)?'checked':''}> ${l}</label>`).join('');
-  $('#qCt').innerHTML=[['0','Castle'],['2','Fortress'],['4','City']].map(([k,l])=>`<label class="ck"><input type="checkbox" value="${k}" ${Q.ct.includes(k)?'checked':''}> ${l}</label>`).join('');
+  if(document.activeElement!==$('#qLand'))$('#qLand').value=Q.land;if(document.activeElement!==$('#qSsr'))$('#qSsr').value=Q.land?ssrOffOf(new Date(Q.land)):'';$('#qFree').checked=Q.st.includes('free');
   $('#qC2h').checked=!!Q.cap2hf;$('#qNames').checked=!!Q.names;
-  const ow=new Map();for(const h of W.H){if(!h.o||['me','my','f'].includes(status(h)))continue;const a=Q.areas.find(a=>inBox(h,a));if(!a)continue;const o=ow.get(h.o)||{id:h.o,take:0,hard:0,fake:0};o[a.k]++;ow.set(h.o,o)}
+  const ow=new Map(),TK=tpKinds();for(const h of W.H){if(!h.o||TK.has(h.o)||['me','my','f'].includes(status(h)))continue;const a=Q.areas.find(a=>a.x0!=null&&inBox(h,a));if(!a)continue;const o=ow.get(h.o)||{id:h.o,take:0,hard:0,fake:0};o[a.k]++;ow.set(h.o,o)}
   const byA=new Map();for(const o of ow.values()){const p=P_(o.id),a=p&&p.a||'';if(!byA.has(a))byA.set(a,[]);byA.get(a).push(o)}
   const cnt=o=>[o.take?o.take+' take':'',o.hard?o.hard+' hard fake':'',o.fake?o.fake+' fake':''].filter(Boolean).join(', ');
   $('#owList').innerHTML=[...byA.entries()].sort((x,y)=>(x[0]==='')-(y[0]==='')||y[1].reduce((a,o)=>a+o.take*3+o.hard+o.fake,0)-x[1].reduce((a,o)=>a+o.take*3+o.hard+o.fake,0)).map(([aid,L])=>{const modes=new Set(L.map(o=>pmode(o.id)));const am=modes.size===1?[...modes][0]:'';const tot={take:0,hard:0,fake:0};L.forEach(o=>{tot.take+=o.take;tot.hard+=o.hard;tot.fake+=o.fake});
     return`<details class="ow" data-a="${esc(aid||'-')}" ${openA.has(aid||'-')?'open':''}><summary><span class="nm"><b>${aid?esc(aname(aid)):'Unaffiliated players (no alliance)'}</b><small>${L.length} players · ${cnt(tot)}${am?'':' · mixed'}</small></span>${pmSeg('a',aid||'-',am)}</summary><ul class="list">`+
     L.sort((a,b)=>b.take-a.take||(b.hard+b.fake)-(a.hard+a.fake)).map(o=>{const p=P_(o.id);return`<li style="flex-wrap:wrap"><span class="nm"><b>${esc(pname(o.id))}</b><small>${cnt(o)}${p&&p.vac?' · <span class="bad">on vacation</span>':''}${prot(p)?' · <span class="bad">attack protection</span>':''}</small></span>${pmSeg('p',o.id,pmode(o.id))}</li>`}).join('')+'</ul></details>'}).join('')||'<p class="mute">Draw an area to see who owns castles in it.</p>';
-  const c=(k,t)=>{const e=$('#secCount-'+k);if(e)e.textContent=t};c('team',Q.team.length?'· '+Q.team.length+' players':'');c('areas',Q.areas.length?'· '+Q.areas.length:'');c('enemy',ow.size?'· '+byA.size+' alliances, '+ow.size+' players':'');
+  const c=(k,t)=>{const e=$('#secCount-'+k);if(e)e.textContent=t};c('team',Q.team.length?'· '+Q.team.length+' players':'');c('areas',Q.areas.filter(a=>a.x0!=null).length?'· '+Q.areas.filter(a=>a.x0!=null).length:'');c('enemy',ow.size?'· '+byA.size+' alliances, '+ow.size+' players':'');
   PLAN_OW=byA;
   const P=PLAN,used=P.team.reduce((a,x)=>a+(x.unl?x.orders.reduce((b,o)=>b+o.n,0):x.ot-x.rem),0),tot=P.team.reduce((a,x)=>a+x.ot,0),capSlots=P.team.reduce((a,x)=>a+x.caps,0),slots=k=>P.team.reduce((a,x)=>a+x.cap[k],0),need=k=>P.capT.filter(t=>(t.t>=4?'ci':t.t>=2?'f':'c')===k).length,short=[['c','castle'],['f','fort'],['ci','city']].filter(([k])=>need(k)>slots(k)).map(([k,l])=>`${need(k)} ${l} targets but ${slots(k)} ${l} caps`);
   renderScanDiff();$('#plLockN').textContent=Object.keys(Q.lock).length?Object.keys(Q.lock).length+' locked':'';
-  ['Take','Hard','Fake'].forEach(k=>{const e=$('#qOff'+k);if(document.activeElement!==e)e.value=Q.offs[k.toLowerCase()]});if(document.activeElement!==$('#qWin'))$('#qWin').value=Q.win;$('#qSun').value=Q.sunrise||'';$('#qNight').value=Q.night||'';if(document.activeElement!==$('#qBd'))$('#qBd').value=Q.bdelay;
+  ['Take','Hard','Fake'].forEach(k=>{const e=$('#qOff'+k);if(document.activeElement!==e)e.value=Q.offs[k.toLowerCase()]});if(document.activeElement!==$('#qWin'))$('#qWin').value=Q.win;$('#qSun').value=Q.sunrise||'';$('#qNight').value=Q.night||'';renderPreview();
   {const e=$('#secCount-plan');if(e)e.textContent='· '+P.caps.length+' caps, '+P.hards.length+' HF, '+P.fakes.length+' fakes'}
   $('#plSum').innerHTML=`<div class="times"><span><span class="tag take">Take</span></span><b>${P.caps.length} of ${P.capT.length} castles assigned${P.moved.length?` · ${P.moved.length} moved to hard fakes`:''}${P.unCaps.length?` <span class="bad">· ${P.unCaps.length} uncovered</span>`:''}</b>
    <span><span class="tag hard">Hard fake</span></span><b>${P.hards.length} sends on ${P.hardT.length} castles${P.unHard.length?` <span class="bad">· ${P.unHard.length} short</span>`:''}</b>
    <span><span class="tag fake">Fake</span></span><b>${fmt(P.fakes.length)} single-troop sends on ${P.fakeT.length} castles</b>
    <span>Team OT</span><b>${P.team.some(x=>x.unl)?fmt(used)+' troops sent'+(tot?' · '+fmt(tot)+' OT set':' · OT not set'):fmt(used)+' of '+fmt(tot)+' used'} · ${slots('c')} castle, ${slots('f')} fort, ${slots('ci')} city caps</b></div>
    ${P.moved.length?`<p class="mute">${P.moved.length} capture targets nobody could take (out of capture slots or OT) are hard faked instead.</p>`:''}${P.unCaps.length?`<p class="warn">${P.unCaps.length} capture targets have no one. ${short.length?`You have ${short.join('; ')}.`:'Some players are out of OT for another capture at '+fmt(S.aop.capMin)+'.'}</p>`:''}
-   ${(()=>{if(!Q.areas.length||!Q.areas.every(a=>(a.pids||[]).length||(a.gids||[]).length))return'';const b=P.bound,idle=P.team.filter(x=>!b.has(x.p.id));return idle.length?`<p class="warn">Every area has its own players, so ${idle.map(x=>esc(x.p.nick)).join(', ')} ${idle.length===1?'gets':'get'} no targets. Put them in an area to use them.</p>`:''})()}${P.unmatched?`<p class="warn">${P.unmatched} team names didn't match a player in the scan. Fix them in the team table.</p>`:''}${!landD()?'<p class="mute">Set a landing time to get send times.</p>':`<p class="mute">First landing ${esc(tfmt(new Date(Math.min(...[...P.caps,...P.hards,...P.fakes].map(o=>landAt(o)),landD()))))}, first battle about ${esc(Q.bdelay)} min later.</p>`}${(()=>{const n=[...P.caps,...P.hards,...P.fakes].filter(o=>isNight(battleAt(o))).length;return n?`<p class="warn">${n} hits fight during night mode (${esc(Q.night)}–${esc(Q.sunrise)}), so attackers take extra losses. They're shaded in the schedules.</p>`:''})()}${(()=>{const o=P.team.filter(x=>x.rem<0);return o.length?`<p class="warn">Locked targets push ${o.map(x=>esc(x.p.nick)).join(', ')} over their OT.</p>`:''})()}`;
-  const row=o=>{const{m,send}=sendAt(o);return`<tr${night(o)}><td><span class="tag ${o.k}">${o.k==='take'?'Cap':o.k==='hard'?'HF':'Fake'}</span></td><td class="res" data-h="${esc(o.t.id)}">${esc(hname(o.t))}<br><small class="mute">${o.t.x}, ${o.t.y} · ${fmt(o.t.p)} pts · ${esc(o.t.o?pname(o.t.o):'free')}</small></td><td>${o.k==='fake'?'1':fmt(o.n)}</td><td>${esc(hname(o.c))}<br><small class="mute">${dstr(o.d)} f · ${dur(m)}</small></td><td>${send?esc(tfmt(send))+`<br><small class="cd" data-t="${send.getTime()}">${cdown(send)}</small>`:'–'}</td>${o.k!=='fake'?`<td>${lockSel(o.t)}</td>`:'<td></td>'}</tr>`};
+   ${(()=>{if(!Q.areas.length||!Q.areas.every(a=>(a.pids||[]).length||(a.gids||[]).length))return'';const b=P.bound,idle=P.team.filter(x=>!b.has(x.p.id));return idle.length?`<p class="warn">Every area has its own players, so ${idle.map(x=>esc(x.p.nick)).join(', ')} ${idle.length===1?'gets':'get'} no targets. Put them in an area to use them.</p>`:''})()}${P.unmatched?`<p class="warn">${P.unmatched} team names didn't match a player in the scan. Fix them in the team table.</p>`:''}${!landD()?'<p class="mute">Set a landing time under Troops and timing.</p>':`<p class="mute">First landing ${esc(ssrStr(new Date(Math.min(...[...P.caps,...P.hards,...P.fakes].map(o=>landAt(o)),landD()))))}, which is ${esc(tfmt(new Date(Math.min(...[...P.caps,...P.hards,...P.fakes].map(o=>landAt(o)),landD()))))} your time.</p>`}${(()=>{const n=[...P.caps,...P.hards,...P.fakes].filter(o=>isNight(battleAt(o))).length;return n?`<p class="warn">${n} hits fight during night mode (${esc(Q.night)}–${esc(Q.sunrise)}), so attackers take extra losses. They're shaded in the schedules.</p>`:''})()}${(()=>{const o=P.team.filter(x=>x.rem<0);return o.length?`<p class="warn">Locked targets push ${o.map(x=>esc(x.p.nick)).join(', ')} over their OT.</p>`:''})()}`;
+  const row=o=>{const lt=landAt(o);return`<tr${night(o)}><td><span class="tag ${o.k}">${o.k==='take'?'Cap':o.k==='hard'?'HF':'Fake'}</span></td><td class="res" data-h="${esc(o.t.id)}">${esc(hname(o.t))}<br><small class="mute">${o.t.x}, ${o.t.y} · ${fmt(o.t.p)} pts · ${esc(o.t.o?pname(o.t.o):'free')}</small></td><td>${o.k==='fake'?'1':fmt(o.n)}</td><td>${esc(hname(o.c))}<br><small class="mute">${dstr(o.d)} fields</small></td><td>${lt?esc(ssrStr(lt)):'–'}</td>${o.k!=='fake'?`<td>${lockSel(o.t)}</td>`:'<td></td>'}</tr>`};
   $('#plList').innerHTML=(P.unCaps.length?`<details class="pl" open><summary class="bad">Uncovered capture targets (${P.unCaps.length})</summary><div class="in"><ul class="list">${P.unCaps.map(t=>`<li class="res" data-h="${esc(t.id)}"><span class="nm"><b>${esc(hname(t))}</b><small>${t.x}, ${t.y} · ${fmt(t.p)} pts · ${esc(t.o?pname(t.o):'free')}</small></span>${lockSel(t)}</li>`).join('')}</ul></div></details>`:'')+
-   P.team.map((x,i)=>{const L=x.orders.slice().sort((a,b)=>{const p=sendAt(a).send,q=sendAt(b).send;return p&&q?p-q:({take:0,hard:1,fake:2}[a.k]-{take:0,hard:1,fake:2}[b.k])||b.d-a.d});
+   P.team.map((x,i)=>{const L=x.orders.slice().sort((a,b)=>({take:0,hard:1,fake:2}[a.k]-{take:0,hard:1,fake:2}[b.k])||(a.lo||0)-(b.lo||0)||b.d-a.d);
     return`<details class="pl" data-pp="${esc(x.p.id)}" ${openP.has(x.p.id)?'open':''}><summary>${esc(x.p.nick)} <span class="mute">· ${x.nc} cap · ${x.orders.filter(o=>o.k==='hard').length} HF · ${x.orders.filter(o=>o.k==='fake').length} fakes · ${x.unl?fmt(x.orders.reduce((a,o)=>a+o.n,0))+' troops (OT not set)':fmt(x.ot-x.rem)+' of '+fmt(x.ot)+' OT'}</span></summary><div class="in"><div class="row"><button class="b sm plf ${focusP===x.p.id?'on':''}" data-p="${esc(x.p.id)}">${focusP===x.p.id?'Showing on map':'Show on map'}</button>${P.team.length>1&&x.orders.some(o=>o.k!=='fake')?`<select class="psw" data-p="${esc(x.p.id)}" aria-label="Switch targets" style="width:auto;min-height:34px;padding:3px 6px;font-size:14px"><option value="">Switch targets…</option><optgroup label="Swap all targets with">${P.team.filter(y=>y!==x).map(y=>`<option value="swap|${esc(y.p.id)}">${esc(y.p.nick)}</option>`).join('')}</optgroup><optgroup label="Give all targets to">${P.team.filter(y=>y!==x).map(y=>`<option value="give|${esc(y.p.id)}">${esc(y.p.nick)}</option>`).join('')}</optgroup></select>`:''}</div>
      <p class="mute" style="margin:6px 0">To move one target, use the <b>Who</b> column in the launch schedule below.</p>
      ${playerMsgs(x).map((m,j,M)=>`<div class="op"><div class="row" style="justify-content:space-between"><b>Message ${j+1} of ${M.length}</b><span class="mute">${m.length}/${MSGMAX}</span><button class="b sm plm" data-i="${i}" data-j="${j}">Copy</button></div><pre style="white-space:pre-wrap;font-size:13px;margin:6px 0 0">${esc(m)}</pre></div>`).join('')||'<p class="mute">No orders.</p>'}
-     <details ${openS.has(x.p.id)?'open':''} data-ps="${esc(x.p.id)}"><summary class="mute" style="cursor:pointer;padding:8px 0">Launch schedule: troops, source castles and send times</summary><div class="scroll"><table><thead><tr><th></th><th>Target</th><th>Troops</th><th>From</th><th>Send</th><th>Who</th></tr></thead><tbody>${L.slice(0,300).map(row).join('')}</tbody></table></div>${L.length>300?`<p class="mute">Showing 300 of ${L.length}.</p>`:''}</details></div></details>`}).join('')}
+     <details ${openS.has(x.p.id)?'open':''} data-ps="${esc(x.p.id)}"><summary class="mute" style="cursor:pointer;padding:8px 0">Launch schedule: troops, source castles and landing</summary><div class="scroll"><table><thead><tr><th></th><th>Target</th><th>Troops</th><th>From</th><th>Lands</th><th>Who</th></tr></thead><tbody>${L.slice(0,300).map(row).join('')}</tbody></table></div>${L.length>300?`<p class="mute">Showing 300 of ${L.length}.</p>`:''}</details></div></details>`}).join('')}
 $('#tAdd').onclick=()=>{const lines=$('#tPaste').value.split(/\n/).map(l=>l.trim()).filter(Boolean);let n=0,bad=0;
   for(let l of lines){l=l.replace(/(\d)\s*(?:captures?|caps?)\b\.?/gi,'$1');let m=/^(.*?)[\s,;|\t]+(\d+(?:,\d{3})*(?:\.\d+)?\s*k?)\s*(?:[\s,;|\t]+(\d+))?(?:[\s,;|\t]+(\d+))?(?:[\s,;|\t]+(\d+))?\s*$/i.exec(l);if(!m){m=[l,l,'0','1']}const name=m[1].replace(/[,;|\t]+$/,'').trim();const p=matchP(name);if(!p)bad++;
     const t={name,pid:p?p.id:null,ot:num(m[2]),caps:m[3]!=null?+m[3]:1,fc:m[4]!=null?+m[4]:0,cc:m[5]!=null?+m[5]:0};const i=S.aop.team.findIndex(x=>p&&x.pid===p.id);if(i>=0)S.aop.team[i]=t;else S.aop.team.push(t);n++}
@@ -977,26 +1015,34 @@ $('#tClear').onclick=()=>{S.aop.team=[];save();renderArea();draw()};
 $('#tList').addEventListener('change',e=>{const r=e.target.closest('[data-t]');if(!r)return;const m=S.aop.team[+r.dataset.t];
   if(e.target.matches('.tn')){m.name=e.target.value;const p=matchP(m.name);m.pid=p?p.id:null}if(e.target.matches('.to'))m.ot=num(e.target.value);if(e.target.matches('.tc'))m.caps=Math.max(0,+e.target.value||0);if(e.target.matches('.tf'))m.fc=Math.max(0,+e.target.value||0);if(e.target.matches('.tci'))m.cc=Math.max(0,+e.target.value||0);if(e.target.matches('.tg')){if(e.target.value)m.g=e.target.value;else delete m.g}save();renderArea();draw()});
 $('#tList').addEventListener('click',e=>{const b=e.target.closest('.tx');if(!b)return;S.aop.team.splice(+b.closest('[data-t]').dataset.t,1);save();renderArea();draw()});
-$('#tpAdd').onclick=()=>{const p=matchP($('#tpNew').value);if(!p){toast('No player matches that name');return}S.aop.areas.push({id:Date.now().toString(36),k:$('#tpKind').value,name:p.nick,tp:[p.id]});$('#tpNew').value='';save();replan();draw();renderArea();toast('Targeting all '+p.n+' castles of '+p.nick)};
-$('#arList').addEventListener('change',e=>{const li=e.target.closest('[data-a]');if(!li)return;const a=S.aop.areas.find(x=>x.id===li.dataset.a);if(!a)return;
+$('#tpKind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#tpKind button').forEach(x=>x.classList.toggle('on',x===b))});
+$('#tpNew').addEventListener('keydown',e=>{if(e.key==='Enter')$('#tpAdd').click()});
+$('#tpAdd').onclick=()=>{const p=matchP($('#tpNew').value);if(!p){toast('No player matches that name');return}const k=($('#tpKind button.on')||{}).dataset?.ak||'take',ex=S.aop.areas.find(a=>a.x0==null&&(a.tp||[]).includes(p.id));if(ex){ex.k=k;$('#tpNew').value='';save();replan();draw();renderArea();toast(p.nick+' is now '+AK[k][0]);return}S.aop.areas.push({id:Date.now().toString(36),k,name:p.nick,tp:[p.id]});$('#tpNew').value='';save();replan();draw();renderArea();toast('Targeting all '+p.n+' castles of '+p.nick)};
+['#arList','#tgList'].forEach(sel=>$(sel).addEventListener('change',e=>{if(e.target.matches('.tgx')){const id=e.target.dataset.h,Q=S.aop;Q.ex=Q.ex.filter(x=>x!==id);if(!e.target.checked)Q.ex.push(id);save();replan();draw();renderArea();return}const li=e.target.closest('[data-a]');if(!li)return;const a=S.aop.areas.find(x=>x.id===li.dataset.a);if(!a)return;
   if(e.target.matches('.an')){a.name=e.target.value.trim();save();draw();return}
   if(e.target.matches('.atp')){const p=matchP(e.target.value);if(!p){toast('No player matches that name');return}a.tp=[...new Set([...(a.tp||[]),p.id])];save();replan();draw();renderArea();toast('Targeting all '+p.n+' castles of '+p.nick);return}
-  if(e.target.matches('.aps')&&e.target.value){const v=e.target.value;if(v.startsWith('g:'))a.gids=[...(a.gids||[]),v.slice(2)];else a.pids=[...(a.pids||[]),v];save();replan();draw();renderArea()}});
-$('#arList').addEventListener('click',e=>{const li=e.target.closest('[data-a]');if(!li)return;const a=S.aop.areas.find(x=>x.id===li.dataset.a);if(!a)return;
+  if(e.target.matches('.aps')&&e.target.value){const v=e.target.value;if(v.startsWith('g:'))a.gids=[...(a.gids||[]),v.slice(2)];else a.pids=[...(a.pids||[]),v];save();replan();draw();renderArea()}}));
+['#arList','#tgList'].forEach(sel=>$(sel).addEventListener('click',e=>{const li=e.target.closest('li[data-a]');if(!li)return;const a=S.aop.areas.find(x=>x.id===li.dataset.a);if(!a)return;
+  {const b=e.target.closest('.tks button');if(b){a.k=b.dataset.ak;save();replan();draw();renderArea();return}}
+  if(e.target.closest('.tga,.tgn')){const all=!!e.target.closest('.tga'),C=W.H.filter(h=>(a.tp||[]).includes(h.o)).map(h=>h.id),Q=S.aop;Q.ex=Q.ex.filter(x=>!C.includes(x));if(!all)Q.ex.push(...C);openT.add(a.id);save();replan();draw();renderArea();return}
   if(e.target.closest('.atx')){a.tp=(a.tp||[]).filter(id=>id!==e.target.closest('.atx').dataset.p);if(!a.tp.length&&a.x0==null)S.aop.areas=S.aop.areas.filter(x=>x!==a);save();replan();draw();renderArea();return}
   if(e.target.closest('.apx')){const b=e.target.closest('.apx');if(b.dataset.g!=null)a.gids=(a.gids||[]).filter(g=>g!==b.dataset.g);else a.pids=(a.pids||[]).filter(id=>id!==b.dataset.p);save();replan();draw();renderArea();return}
   if(e.target.closest('.ak')){a.k={take:'hard',hard:'fake',fake:'take'}[a.k];save();replan();draw();renderArea();return}
   if(e.target.closest('.ad')){S.aop.areas=S.aop.areas.filter(x=>x!==a);save();replan();draw();renderArea()}
-  if(e.target.closest('.az')){const L=inArea(a);if(L.length)fit(L.length>1?L:[L[0]]);if(V.s<36){V.s=36;draw()}}});
+  if(e.target.closest('.az')){const L=inArea(a);if(L.length)fit(L.length>1?L:[L[0]]);if(V.s<36){V.s=36;draw()}}}));
+$('#tgList').addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.tgc'))d.open?openT.add(d.dataset.a):openT.delete(d.dataset.a)},true);
 ['capMin','capMax','hfMin','hfMax','ftMin','ftMax','fhMin','fhMax','hfPer','fkMin','fkMax'].forEach(k=>$('#q'+k[0].toUpperCase()+k.slice(1)).addEventListener('change',e=>{S.aop[k]=Math.max(0,+e.target.value||0);save();renderArea();draw()}));
-$('#qUnit').onchange=e=>{S.aop.unit=+e.target.value;save();renderArea()};
 $('#qLand').onchange=e=>{S.aop.land=e.target.value;save();renderArea()};
 $('#owList').addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.ow'))return;d.open?openA.add(d.dataset.a):openA.delete(d.dataset.a)},true);
 $('#owList').addEventListener('click',e=>{const b=e.target.closest('.pmseg button');if(!b)return;e.preventDefault();const g=b.parentElement,v=b.dataset.v,Q=S.aop;
   const ids=g.dataset.pk==='a'?(PLAN_OW.get(g.dataset.id==='-'?'':g.dataset.id)||[]).map(o=>o.id):[g.dataset.id];for(const id of ids)Q.pm[id]=v;save();renderArea();draw()});
-$('#qCt').addEventListener('change',()=>{S.aop.ct=$$('#qCt input:checked').map(i=>i.value);save();renderArea();draw()});
 $('#qC2h').onchange=e=>{S.aop.cap2hf=e.target.checked;save();renderArea();draw()};
-$('#qSt').addEventListener('change',()=>{S.aop.st=$$('#qSt input:checked').map(i=>i.value);save();renderArea();draw()});
+$('#qFree').onchange=e=>{const Q=S.aop;Q.st=Q.st.filter(x=>x!=='free');if(e.target.checked)Q.st.push('free');save();renderArea();draw()};
+$('#qPrev').onchange=e=>{prevP=e.target.value;renderPreview()};
+// Land at SSR + h:mm: the next SSR from now (or today's, if the landing is still ahead), plus the offset.
+$('#qSsr').onchange=e=>{const v=e.target.value.trim();if(!v)return;const m=/^(-)?(\d{1,2})(?::(\d{1,2}))?(?::(\d{1,2}))?$/.exec(v);const sr=hm(S.aop.sunrise);if(!m){toast('Type hours and minutes, like 1:00');return}if(sr==null){toast('Set the SSR time first');return}
+  const off=((+m[2])*3600+(+(m[3]||0))*60+(+(m[4]||0)))*(m[1]?-1:1);const base=S.aop.land?ssrNear(new Date(S.aop.land)):null;let d;if(base&&base.getTime()+off*1000>Date.now())d=new Date(base.getTime()+off*1000);else{const b=new Date();b.setHours(0,sr,0,0);d=new Date(b.getTime()+off*1000);while(d<new Date())d.setDate(d.getDate()+1)}
+  S.aop.land=localStr(d);save();renderArea();toast('Landing at '+ssrStr(d)+', '+tfmt(d)+' your time')};
 $('#plList').addEventListener('click',e=>{const x=e.target.closest('.pex');if(x){toggleEx(x.dataset.h);return}const c=e.target.closest('.plm');if(c){copy(playerMsgs(PLAN.team[+c.dataset.i])[+c.dataset.j]);return}
   const f=e.target.closest('.plf');if(f){focusP=focusP===f.dataset.p?null:f.dataset.p;renderArea();if(focusP){const x=PLAN.team.find(x=>x.p.id===focusP);const L=x?x.orders.map(o=>o.t).concat(x.orders.filter(o=>o.k!=='fake').map(o=>o.c)):[];if(L.length)fit(L)}draw();$('#plFocus').hidden=!focusP;$('#plFocusName').textContent=focusP?pname(focusP):''}});
 $('#plList').addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details[data-pp]'))return;d.open?openP.add(d.dataset.pp):openP.delete(d.dataset.pp)},true);
@@ -1018,8 +1064,6 @@ $('#plUnlock').onclick=()=>{S.aop.lock={};save();renderArea();draw();toast('All 
 $('#qWin').onchange=e=>{S.aop.win=Math.max(0,+e.target.value||0);save();renderArea()};
 $('#qSun').onchange=e=>{S.aop.sunrise=e.target.value;save();renderArea()};
 $('#qNight').onchange=e=>{S.aop.night=e.target.value;save();renderArea()};
-$('#qBd').onchange=e=>{S.aop.bdelay=Math.max(0,+e.target.value||0);save();renderArea()};
-$('#qAfterSun').onclick=()=>{const sr=hm(S.aop.sunrise);if(sr==null){toast('Set the sunrise time first');return}const d=new Date();d.setHours(0,sr+2-(+S.aop.bdelay||0),0,0);if(d<new Date())d.setDate(d.getDate()+1);S.aop.land=localStr(d);save();renderArea();toast('Landing set to '+tfmt(d)+', first battle '+(+S.aop.bdelay||0)+' min later')};
 function switchOp(id){const o=S.oplist.find(o=>o.id===id);if(!o)return;S.opcur=id;S.aop=o.aop;focusP=null;$('#plFocus').hidden=true;save();renderArea();draw()}
 $('#opSel').onchange=e=>switchOp(e.target.value);
 $('#opExp').onclick=()=>{const o=S.oplist.find(o=>o.id===S.opcur);if(!o)return;const b=new Blob([JSON.stringify({kind:'lk-op',world:WID,name:o.name,at:o.at||Date.now(),aop:S.aop},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(o.name||'op').replace(/[^\w\- ]+/g,'_')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
@@ -1036,7 +1080,7 @@ $('#rsLoad').onclick=()=>{const r=S.rosters[+$('#rsSel').value];if(!r){toast('Pi
   save();replan();renderArea();draw();toast(`Added ${n} from ${r.name}${dup?`, ${dup} already on the team`:''}`)};
 $('#rsDel').onclick=()=>{const i=$('#rsSel').value;if(i===''){toast('Pick a roster first');return}S.rosters.splice(+i,1);save();renderOpBar()};
 setInterval(()=>{if(curTab!=='area')return;for(const e of $$('.cd[data-t]'))e.innerHTML=cdown(+e.dataset.t)},30000);
-$('#plCopy').onclick=()=>{const P=PLAN;if(!P||!P.team.length){toast('Add your team first');return}const t=P.team.filter(x=>x.orders.length).map(x=>{const M=playerMsgs(x);return`===== ${x.p.nick} =====\n`+M.map((m,i)=>(M.length>1?`--- message ${i+1} of ${M.length} ---\n`:'')+m).join('\n\n')}).join('\n\n')+(P.unCaps.length?`\n\nUNCOVERED: `+P.unCaps.map(t=>`${hname(t)} (${t.x},${t.y})`).join(', '):'');const ta=$('#plText');ta.hidden=false;ta.value=t;copy(t)};
+$('#plCopy').onclick=()=>{const P=PLAN;if(!P||!P.team.length){toast('Add your team first');return}const t=allOrders();$('#plText').value=t;$('#plTextBox').open=true;copy(t)};
 $('#plOps').onclick=()=>{let n=0;for(const o of PLAN?PLAN.caps:[]){if(S.ops.some(x=>x.h===o.t.id&&x.st!=='done'))continue;S.ops.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),h:o.t.id,name:hname(o.t),x:o.t.x,y:o.t.y,from:o.c.o===String(S.me)?o.c.id:'',unit:S.aop.unit,land:S.aop.land,note:'Capture: '+o.x.p.nick+', '+fmt(o.n)+' troops from '+hname(o.c),st:'planned',at:Date.now()});n++}save();draw();renderOps();toast(n+' captures added to Ops')};
 const areaHint=()=>{$('#areaHint').textContent=akind==='erase'?'Click inside an area to remove it.':ashape==='poly'?'Click to add corners. Click the first corner (or double-click) to finish. Backspace undoes a corner, Esc cancels. Drag to pan.':'Drag to draw. Drag inside a box to move it, or a corner to resize it. Right-drag or two fingers to pan.';$('#polyDone').hidden=!(pdraw&&pdraw.length>=3)};
 $$('#areaKind button').forEach(b=>b.onclick=()=>{akind=b.dataset.ak;$$('#areaKind button').forEach(x=>x.classList.toggle('on',x===b));if(akind==='erase')pdraw=null;areaHint();draw()});
