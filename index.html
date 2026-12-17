@@ -217,7 +217,6 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
       <button role="tab" data-tab="players" aria-selected="false">Players</button>
       <button role="tab" data-tab="find" aria-selected="false">Find</button>
       <button role="tab" data-tab="area" aria-selected="false">Area op</button>
-      <button role="tab" data-tab="ops" aria-selected="false">Ops</button>
       <button role="tab" data-tab="setup" aria-selected="false">Setup</button>
       <a class="navlink" href="changes.html">Changes</a>
     </nav>
@@ -266,7 +265,7 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
       <label for="fName">Name or player contains</label>
       <input type="search" id="fName" placeholder="Castle name or player">
       <label class="ck"><input type="checkbox" id="fProt" checked> Hide players on vacation or under attack protection</label>
-      <div class="row" style="margin-top:10px"><button class="b" id="fAdd">Add top 20 to ops</button><button class="b" id="fClear">Clear rings</button></div>
+      <div class="row" style="margin-top:10px"><button class="b" id="fClear">Clear rings</button></div>
       <p id="fCount" class="mute"></p>
       <ul class="list" id="fList"></ul>
     </section>
@@ -336,10 +335,9 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
         <div><label for="qOffTake">Captures land (sec after)</label><input type="number" id="qOffTake" step="10"></div>
         <div><label for="qOffHard">Hard fakes land (sec after)</label><input type="number" id="qOffHard" step="10"></div>
         <div><label for="qOffFake">Fakes land (sec after)</label><input type="number" id="qOffFake" step="10"></div>
-        <div><label for="qWin">Spread each kind over (sec)</label><input type="number" id="qWin" min="0" step="10"></div>
         <div><label for="qNight">Night mode starts</label><input type="time" id="qNight"></div>
       </div>
-      <p class="mute" id="qSsrHelp">Type hours and minutes after SSR, e.g. 1:00 to land at SSR + 1 hour. The orders say "SSR+1:00:00" so everyone lands together whatever their time zone. Negative seconds land before the main time. Spread: the captures (and each other kind) don't all land in the same second. They land one after another, north to south, across this many seconds.</p>
+      <p class="mute" id="qSsrHelp">Type hours and minutes after SSR, e.g. 1:00 to land at SSR + 1 hour. The orders say "SSR+1:00:00" so everyone lands together whatever their time zone. Negative seconds land before the main time.</p>
       <h3>Message preview</h3>
       <div class="row" style="margin:4px 0"><label for="qPrev" style="margin:0">Orders for</label><select id="qPrev" style="flex:1;width:auto" aria-label="Player to preview"></select></div>
       <div id="qPrevOut"></div>
@@ -348,20 +346,13 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
       <div id="plSum"></div>
       <div class="row" style="margin-top:8px"><button class="b sm" id="plLockAll">Lock in this plan</button><button class="b sm" id="plUnlock">Unlock all</button><span class="mute" id="plLockN"></span></div>
       <p class="mute">Use the dropdown on any target to give it to someone else or leave it out. Changes are locked and saved.</p>
-      <div class="row" style="margin-top:8px"><button class="b on" id="plCopy">Copy all orders</button><button class="b" id="plOps">Add captures to Ops</button></div>
+      <div class="row" style="margin-top:8px"><button class="b on" id="plCopy">Copy all orders</button></div>
       <label class="ck"><input type="checkbox" id="qNames"> Put the castle name before each link</label>
       <p class="mute">Each player's orders are split into messages of at most 1,024 characters.</p>
       <div class="warn" id="plFocus" hidden>Map shows only <b id="plFocusName"></b>'s targets. <button class="b sm" id="plFocusOff">Show everyone</button></div>
       <details id="plTextBox"><summary class="mute" style="cursor:pointer;padding:6px 0">Preview everything Copy all orders copies</summary><textarea id="plText" readonly aria-label="Orders text" style="min-height:220px"></textarea></details>
       <div id="plList"></div>
       </details>
-    </section>
-    <section class="pane" id="p-ops" hidden>
-      <h2>Operations</h2>
-      <p class="mute">Set the castle you send from, the slowest unit in the attack and when it must land. Send times use the unit speeds on Setup.</p>
-      <div class="row"><button class="b" id="oCopy">Copy for chat</button><button class="b" id="oClearDone">Remove done</button><select id="oSort" style="width:auto"><option value="send">Sort by send time</option><option value="added">Sort by added</option></select></div>
-      <textarea id="oText" hidden readonly aria-label="Ops text to copy"></textarea>
-      <div id="oList"></div>
     </section>
     <section class="pane" id="p-setup" hidden>
       <h2>Setup</h2>
@@ -417,7 +408,7 @@ const TYPES={0:'Castle',2:'Fortress',4:'City'};
 const tname=t=>TYPES[t]||('Type '+t);
 const MARK={f:'Friendly',e:'Enemy',n:'Neutral',my:'My alliance'};
 const DEF={v:2,saved:0,me:'',marks:{a:{'12':'f'},p:{}},ac:{},colors:{me:'#8e44d6',my:'#f0c419',f:'#2e9e4f',e:'#d8352a',n:'#8d9488'},colorAll:false,dist:'hex',unit:0,
- aop:{team:[],areas:[],ex:[],capMin:8000,capMax:15000,hfMin:5000,hfMax:10000,hfPer:1,fkMin:5,fkMax:20,ftMin:40000,ftMax:60000,fhMin:20000,fhMax:40000,ct:['0','2'],lock:{},offs:{take:0,hard:0,fake:0},win:60,sunrise:'09:31',night:'01:31',bdelay:0,snap:null,unit:0,land:'',st:['e','u'],skip:[],inc:[],pm:{},cap2hf:true},
+ aop:{team:[],areas:[],ex:[],capMin:8000,capMax:15000,hfMin:5000,hfMax:10000,hfPer:1,fkMin:5,fkMax:20,ftMin:40000,ftMax:60000,fhMin:20000,fhMax:40000,ct:['0','2'],lock:{},offs:{take:0,hard:0,fake:0},win:0,sunrise:'09:31',night:'01:31',bdelay:0,snap:null,unit:0,land:'',st:['e','u'],skip:[],inc:[],pm:{},cap2hf:true},
  units:[['Spearman',11.6667],['Swordsman',13.3333],['Archer',8.3333],['Crossbowman',10],['Armoured horseman',5],['Lancer horseman',6.6667],['Handcart',13.3333],['Oxcart',16.6667],['Berserker',7],['Nordic archer',6.5],['Axe Rider',6],['Ballista',7.5],['Trebuchet',7]],uv:3,res:{map:true,compass:true},rs:{},ops:[]};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function merge(d){const s=Object.assign(clone(DEF),d||{});if(d&&!(d.v>=2)&&d.colors){d.colors.me=DEF.colors.me;d.colors.f=DEF.colors.f}s.v=2;s.marks=Object.assign({a:{},p:{}},s.marks||{});s.marks.a=s.marks.a||{};s.marks.p=s.marks.p||{};s.colors=Object.assign(clone(DEF.colors),s.colors||{});if(!Array.isArray(s.units)||!s.units.length)s.units=clone(DEF.units);
@@ -430,7 +421,7 @@ function merge(d){const s=Object.assign(clone(DEF),d||{});if(d&&!(d.v>=2)&&d.col
   s.res=Object.assign({map:true,compass:true},s.res||{});if(!s.rs||typeof s.rs!=='object')s.rs={};if(!Array.isArray(s.ops))s.ops=[];s.ac=s.ac||{};s.aop=Object.assign(clone(DEF.aop),s.aop||{});for(const k of['team','areas','ex','st','skip','inc','ct'])if(!Array.isArray(s.aop[k]))s.aop[k]=clone(DEF.aop[k]);if(!s.aop.pm||typeof s.aop.pm!=='object')s.aop.pm={};for(const id of s.aop.skip)s.aop.pm[id]='skip';for(const id of s.aop.inc)s.aop.pm[id]='take';s.aop.skip=[];s.aop.inc=[];s.oplist=Array.isArray(s.oplist)&&s.oplist.length?s.oplist:[{id:'op1',name:'Op 1',aop:s.aop}];s.oplist.forEach(o=>o.aop=fixAop(o.aop));
   const cur=s.oplist.find(o=>o.id===s.opcur)||s.oplist[0];s.opcur=cur.id;s.aop=cur.aop;s.rosters=Array.isArray(s.rosters)?s.rosters:[];return s}
 function fixAop(a){a=Object.assign(clone(DEF.aop),a||{});for(const k of['team','areas','ex','st','skip','inc','ct'])if(!Array.isArray(a[k]))a[k]=clone(DEF.aop[k]);if(!a.pm||typeof a.pm!=='object')a.pm={};for(const id of a.skip)a.pm[id]='skip';for(const id of a.inc)a.pm[id]='take';a.skip=[];a.inc=[];
-  if(!a.lock||typeof a.lock!=='object')a.lock={};a.offs=Object.assign({take:0,hard:0,fake:0},a.offs||{});if(!a.night)a.night='01:31';a.bdelay=0;if(!a.fkv){if(+a.fkMin===15&&+a.fkMax===30){a.fkMin=5;a.fkMax=20}a.fkv=1}return a}
+  if(!a.lock||typeof a.lock!=='object')a.lock={};a.offs=Object.assign({take:0,hard:0,fake:0},a.offs||{});if(!a.night)a.night='01:31';a.bdelay=0;a.win=0;if(!a.fkv){if(+a.fkMin===15&&+a.fkMax===30){a.fkMin=5;a.fkMax=20}a.fkv=1}return a}
 let S=merge(null);
 function loadState(){S=merge(null);try{const l=localStorage.getItem(KEY);if(l)S=merge(JSON.parse(l))}catch(e){}}
 loadState();
@@ -618,8 +609,7 @@ function paint(){raf=0;ctx.fillStyle=CV.ground;ctx.fillRect(0,0,cw,ch);if(!W)ret
   if(s>=5)for(const h of mine)ring(h,S.colors.me,s*.62+2,Math.max(1.5,s*.08));
   if(hiOwner)for(const h of W.H)if(h.o===hiOwner)ring(h,CV.ink,s*.6+3,1.5,[3,2]);
   for(const h of results)ring(h,CV.ink,Math.max(4,s*.55+3),1.5);
-  if(!VIEWONLY)for(const o of S.ops){const h=opH(o);if(!h||o.st==='done')continue;const X=sx(h),Y=sy(h),r=Math.max(6,s*.75+4);ctx.strokeStyle=S.colors.e;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.moveTo(X-r-4,Y);ctx.lineTo(X-r+4,Y);ctx.moveTo(X+r-4,Y);ctx.lineTo(X+r+4,Y);ctx.moveTo(X,Y-r-4);ctx.lineTo(X,Y-r+4);ctx.moveTo(X,Y+r-4);ctx.lineTo(X,Y+r+4);ctx.stroke();
-    const f=o.from&&W.H.find(x=>x.id===o.from);if(f&&o.st!=='done'){ctx.setLineDash([5,4]);ctx.strokeStyle=S.colors.e;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx(f),sy(f));ctx.lineTo(X,Y);ctx.stroke();ctx.setLineDash([])}}
+  
   const FX=!VIEWONLY&&focusP&&PLAN&&PLAN.team.find(x=>x.p.id===focusP);
   if(FX){const col={take:'#c7302a',hard:'#d97a00',fake:'#138a9e'};for(const o of FX.orders){if(o.k==='fake')continue;ctx.strokeStyle=col[o.k];ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(sx(o.c),sy(o.c));ctx.lineTo(sx(o.t),sy(o.t));ctx.stroke();ctx.setLineDash([])}
     for(const c of FX.cs)ring(c,CV.ink,Math.max(5,s*.6+2),2.5);for(const o of FX.orders)ring(o.t,col[o.k],Math.max(o.k==='fake'?5:7,s*.75+4),o.k==='fake'?2:3.5)}
@@ -707,7 +697,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.seg[data-k] but
 /* ---------- tabs ---------- */
 let curTab='castle';
 function tab(t){curTab=t;if(t==='players')setTimeout(renderPlayers,0);$$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.pane').forEach(p=>p.hidden=p.id!=='p-'+t);
-  if(t==='paint')renderPaint();if(t==='find')runFind();if(t==='ops')renderOps();if(t==='area')renderArea();if(t==='setup')renderSetup()}
+  if(t==='paint')renderPaint();if(t==='find')runFind();if(t==='area')renderArea();if(t==='setup')renderSetup()}
 $$('nav button[data-tab]').forEach(b=>b.onclick=()=>{const open=!$('aside').classList.contains('min');if(isPhone()&&open&&curTab===b.dataset.tab){sheet(false);return}tab(b.dataset.tab);sheet(true)});
 // Bottom sheet on phones: starts closed so the map gets the screen; opens for a tab or a tapped castle.
 function isPhone(){return matchMedia('(max-width:860px)').matches}
@@ -739,12 +729,12 @@ function renderCastle(){const el=$('#p-castle');const h=sel;
     <div class="row" style="margin:4px 0"><label for="cHd" style="margin:0">Last</label><select id="cHd" style="width:auto">${[7,14,30,0].map(n=>`<option value="${n}" ${n===CHdays?'selected':''}>${n?n+' days':'all scans'}</option>`).join('')}</select></div><div id="cHo"><p class="mute">Loading…</p></div></details>
   ${areaOf(h)&&h.o?`<div class="warn">In a ${esc(AK[areaOf(h).k][0].toLowerCase())} area${(()=>{const o=PLAN&&[...PLAN.caps,...PLAN.hards].find(o=>o.t===h);return o?': '+(o.k==='take'?'captured by ':'hard faked by ')+esc(o.x.p.nick)+(o.lock?' (locked)':''):''})()}.<br><label style="display:inline">Who hits it: </label>${lockSel(h)}</div>`:''}
   ${h.o===String(S.me)&&!VIEWONLY?`<label class="ck"><input type="checkbox" id="cRes" ${hasRes(h)?'checked':''}> ${resName(h)} researched here (+5% speed)</label>`:''}
-  <div class="row">${S.ops.some(o=>o.h===h.id&&o.st!=='done')?'<button class="b full-only" id="cOpRm">Remove from ops</button>':'<button class="b on full-only" id="cOp">Add to ops</button>'}${!VIEWONLY&&h.o&&areaOf(h)?(S.aop.ex.includes(h.id)?'<button class="b" id="cEx">Put back in area op</button>':'<button class="b" id="cEx">Leave out of area op</button>'):''}<button class="b full-only" id="cMeas">Measure from here</button>${h.o?'<button class="b" id="cHi">Show all their castles</button>':''}</div>
+  <div class="row">${!VIEWONLY&&h.o&&areaOf(h)?(S.aop.ex.includes(h.id)?'<button class="b" id="cEx">Put back in area op</button>':'<button class="b" id="cEx">Leave out of area op</button>'):''}<button class="b full-only" id="cMeas">Measure from here</button>${h.o?'<button class="b" id="cHi">Show all their castles</button>':''}</div>
   ${h.o?`<h3>Mark ${esc(pname(h.o))}</h3>${seg('p',h.o,S.marks.p[h.o])}`:''}
   ${h.a?`<h3>Mark ${esc(aname(h.a))}</h3>${seg('a',h.a,S.marks.a[h.a])}`:''}
   ${near.length&&!VIEWONLY?`<h3>From your nearest castles</h3><table><thead><tr><th>Castle</th><th>Fields</th><th>${esc(S.units[u]?.[0]||'')}</th></tr></thead><tbody>${near.map(([m,d])=>`<tr class="res" data-h="${esc(m.id)}"><td>${esc(hname(m))}</td><td>${dstr(d)}</td><td>${dur(d*spd(u,m))}</td></tr>`).join('')}</tbody></table>
   <label for="cUnit">Unit for times</label><select id="cUnit">${S.units.map((x,i)=>`<option value="${i}" ${i==u?'selected':''}>${esc(x[0])}</option>`).join('')}</select>`:''}`;
-  if($('#cOp'))$('#cOp').onclick=()=>{addOp(h);renderCastle()};if($('#cOpRm'))$('#cOpRm').onclick=()=>{S.ops=S.ops.filter(o=>!(o.h===h.id&&o.st!=='done'));save();renderOps();draw();renderCastle();toast('Removed from ops')};if($('#cEx'))$('#cEx').onclick=()=>{const was=S.aop.ex.includes(h.id);toggleEx(h.id);renderCastle();toast(was?'Back in the area op':'Left out of the area op')};if($('#cRes'))$('#cRes').onchange=e=>{const def=h.t>=2?!!S.res.compass:!!S.res.map;if(e.target.checked===def)delete S.rs[h.id];else S.rs[h.id]=e.target.checked;save();showMeas();renderAll()};$('#cMeas').onclick=()=>{setMode('meas');meas=[h];showMeas();draw()};
+  if($('#cEx'))$('#cEx').onclick=()=>{const was=S.aop.ex.includes(h.id);toggleEx(h.id);renderCastle();toast(was?'Back in the area op':'Left out of the area op')};if($('#cRes'))$('#cRes').onchange=e=>{const def=h.t>=2?!!S.res.compass:!!S.res.map;if(e.target.checked===def)delete S.rs[h.id];else S.rs[h.id]=e.target.checked;save();showMeas();renderAll()};$('#cMeas').onclick=()=>{setMode('meas');meas=[h];showMeas();draw()};
   $('#cHist').addEventListener('toggle',e=>{CHopen=e.target.open;if(CHopen)castleHist(h)});$('#cHd').onchange=e=>{CHdays=+e.target.value;castleHist(h)};if(CHopen)castleHist(h);
   if($('#cHi'))$('#cHi').onclick=()=>{hiOwner=h.o;const L=W.H.filter(x=>x.o===h.o);fit(L.length>1?L:[h]);toast(L.length+' castles of '+pname(h.o))};
   if($('#cUnit'))$('#cUnit').onchange=e=>{S.unit=+e.target.value;save();renderCastle()};
@@ -778,45 +768,17 @@ function runFind(){if(!W)return;const st=new Set($$('#fSt input:checked').map(i=
     let d=null,via=null;if(O.length){d=1e9;for(const o of O){const x=dist(o,h);if(x<d){d=x;via=o}}if(d>rad)continue}out.push([h,d,via])}
   out.sort((a,b)=>a[1]!=null?a[1]-b[1]:b[0].p-a[0].p);results=out.map(x=>x[0]);draw();
   if(!(from==='mine'&&!mine.length))$('#fCount').textContent=`${fmt(out.length)} castles match${out.length>150?', showing the nearest 150':''}.`;
-  $('#fList').innerHTML=out.slice(0,150).map(([h,d,via])=>`<li class="res" data-h="${esc(h.id)}"><span class="dot" style="background:${color(h)}"></span><span class="nm"><b>${esc(hname(h))}</b><small>${h.x}, ${h.y} · ${tname(h.t)} · ${fmt(h.p)} pts · ${h.o?esc(pname(h.o))+(h.a?' · '+esc(aname(h.a)):''):'free'}${d!=null?` · <b>${dstr(d)}</b> fields, ${dur(d*spd(S.unit,via))} from ${esc(hname(via))}`:''}</small></span><button class="b sm fo" data-h="${esc(h.id)}" aria-label="Add to ops">+ Op</button></li>`).join('');
+  $('#fList').innerHTML=out.slice(0,150).map(([h,d,via])=>`<li class="res" data-h="${esc(h.id)}"><span class="dot" style="background:${color(h)}"></span><span class="nm"><b>${esc(hname(h))}</b><small>${h.x}, ${h.y} · ${tname(h.t)} · ${fmt(h.p)} pts · ${h.o?esc(pname(h.o))+(h.a?' · '+esc(aname(h.a)):''):'free'}${d!=null?` · <b>${dstr(d)}</b> fields, ${dur(d*spd(S.unit,via))} from ${esc(hname(via))}`:''}</small></span></li>`).join('');
   findOut=out}
 let findOut=[];
 ['#fSt','#fTy','#fMin','#fMax','#fFrom','#fRad','#fAl','#fName','#fProt'].forEach(s=>{$(s).addEventListener('input',runFind);$(s).addEventListener('change',runFind)});
 $('#fClear').onclick=()=>{results=[];draw()};
-$('#fAdd').onclick=()=>{const L=findOut.slice(0,20);let n=0;for(const[h]of L)if(addOp(h,true))n++;toast(n+' targets added to ops');renderOps()};
-document.addEventListener('click',e=>{const b=e.target.closest('.fo');if(b){const h=W.H.find(x=>x.id===b.dataset.h);if(h)addOp(h)}});
 function fillAl(){$('#fAl').innerHTML='<option value="">Any alliance</option><option value="none">No alliance</option>'+[...W.A.values()].sort((a,b)=>b.points-a.points).map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}
 
 /* ---------- ops ---------- */
 const opH=o=>W&&(W.H.find(h=>h.id===o.h)||W.XY.get(o.x+','+o.y))||null;
-function addOp(h,quiet){if(S.ops.some(o=>o.h===h.id&&o.st!=='done')){if(!quiet)toast('Already in ops');return false}
-  const n=nearestMine(h,1)[0];S.ops.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),h:h.id,name:hname(h),x:h.x,y:h.y,from:n?n[0].id:'',unit:S.unit,land:'',note:'',st:'planned',at:Date.now()});
-  save();draw();if(!quiet){toast('Added '+hname(h)+' to ops');renderOps()}$('nav [data-tab=ops]').textContent='Ops ('+S.ops.filter(o=>o.st!=='done').length+')';return true}
-function opCalc(o){const h=opH(o),f=o.from&&W.H.find(x=>x.id===o.from);if(!h||!f)return null;const d=dist(f,h),m=d*spd(o.unit,f);const land=o.land?new Date(o.land):null;
-  return{d,m,send:land?new Date(land-m*60000):null,now:new Date(Date.now()+m*60000)}}
-function renderOps(){$('nav [data-tab=ops]').textContent='Ops ('+S.ops.filter(o=>o.st!=='done').length+')';const el=$('#oList');if(!W)return;
-  if(!S.ops.length){el.innerHTML='<p class="mute">No ops yet. Add targets from a castle\'s details or from Find.</p>';return}
-  let L=S.ops.slice();if($('#oSort').value==='send')L.sort((a,b)=>{const x=opCalc(a),y=opCalc(b);return(x?.send?.getTime()??9e15)-(y?.send?.getTime()??9e15)});
-  const myOpts=mine.slice().sort((a,b)=>hname(a).localeCompare(hname(b)));
-  el.innerHTML=L.map(o=>{const h=opH(o),c=opCalc(o);const own=h&&h.o?pname(h.o)+(h.a?' · '+aname(h.a):''):'free';
-    return`<div class="op ${o.st==='done'?'done':''}" data-op="${esc(o.id)}"><div class="top"><span class="dot" style="background:${h?color(h):CV.free};margin-top:6px"></span><span class="nm res" data-h="${esc(o.h)}" style="flex:1"><b>${esc(h?hname(h):o.name)}</b><small>${o.x}, ${o.y} · ${h?tname(h.t)+' · '+fmt(h.p)+' pts · '+esc(own):'not in current scan'}</small></span><button class="b sm od" aria-label="Remove">✕</button></div>
-    <div class="grid2"><div><label>From</label><select class="of">${myOpts.map(m=>`<option value="${esc(m.id)}" ${m.id===o.from?'selected':''}>${esc(hname(m))} (${m.x}, ${m.y})</option>`).join('')||'<option value="">Set who you are on Setup</option>'}</select></div>
-    <div><label>Slowest unit</label><select class="ou">${S.units.map((u,i)=>`<option value="${i}" ${i==o.unit?'selected':''}>${esc(u[0])}</option>`).join('')}</select></div>
-    <div><label>Land at</label><input type="datetime-local" step="1" class="ol" value="${esc(o.land)}"></div>
-    <div><label>Status</label><select class="os">${['planned','sent','done'].map(s=>`<option ${o.st===s?'selected':''}>${s}</option>`).join('')}</select></div></div>
-    <div class="times">${c?`<span>Distance</span><b>${dstr(c.d)} fields</b><span>Travel</span><b>${dur(c.m)}</b>${c.send?`<span>Send at</span><b style="color:${c.send<new Date()?S.colors.e:'inherit'}">${esc(tfmt(c.send))}${c.send<new Date()?' (passed)':''}</b>`:`<span>Sent now, lands</span><b>${esc(tfmt(c.now))}</b>`}`:'<span class="mute">Pick a castle to send from.</span>'}</div>
-    <label>Notes</label><textarea class="on_" placeholder="Troops, spy report, who joins…">${esc(o.note)}</textarea></div>`}).join('')}
-const opOf=e=>{const d=e.target.closest('[data-op]');return d&&S.ops.find(o=>o.id===d.dataset.op)};
-$('#oList').addEventListener('change',e=>{const o=opOf(e);if(!o)return;const t=e.target;
-  if(t.matches('.of'))o.from=t.value;else if(t.matches('.ou'))o.unit=+t.value;else if(t.matches('.ol'))o.land=t.value;else if(t.matches('.os'))o.st=t.value;else if(t.matches('.on_')){o.note=t.value;save();return}else return;
-  save();draw();renderOps()});
-$('#oList').addEventListener('input',e=>{if(e.target.matches('.on_')){const o=opOf(e);if(o){o.note=e.target.value;save()}}});
-$('#oList').addEventListener('click',e=>{if(e.target.closest('.od')){const o=opOf(e);S.ops=S.ops.filter(x=>x!==o);save();draw();renderOps()}});
-$('#oSort').onchange=renderOps;
-$('#oClearDone').onclick=()=>{S.ops=S.ops.filter(o=>o.st!=='done');save();draw();renderOps()};
-$('#oCopy').onclick=()=>{const t=S.ops.filter(o=>o.st!=='done').map(o=>{const h=opH(o),c=opCalc(o),f=o.from&&W.H.find(x=>x.id===o.from);
-  return`${o.name} (${o.x},${o.y}) l+k://coordinates?${o.x},${o.y}&${W.world}${h&&h.o?' · '+pname(h.o):''}${f?' · from '+hname(f):''} · ${S.units[o.unit]?.[0]||''}${c?' · travel '+dur(c.m):''}${c&&c.send?' · send '+tfmt(c.send)+' · land '+tfmt(new Date(o.land)):''}${o.note?' · '+o.note:''}`}).join('\n');
-  const ta=$('#oText');ta.hidden=false;ta.value=t||'No open ops.';copy(t)};
+// The old single-target Ops tab was removed (Dec 2026); saved S.ops are kept but no longer shown.
+function renderOps(){}
 
 
 /* ---------- area op ---------- */
@@ -986,7 +948,7 @@ function renderArea(){if(!W)return;const Q=S.aop;replan();renderOpBar();
   PLAN_OW=byA;
   const P=PLAN,used=P.team.reduce((a,x)=>a+(x.unl?x.orders.reduce((b,o)=>b+o.n,0):x.ot-x.rem),0),tot=P.team.reduce((a,x)=>a+x.ot,0),capSlots=P.team.reduce((a,x)=>a+x.caps,0),slots=k=>P.team.reduce((a,x)=>a+x.cap[k],0),need=k=>P.capT.filter(t=>(t.t>=4?'ci':t.t>=2?'f':'c')===k).length,short=[['c','castle'],['f','fort'],['ci','city']].filter(([k])=>need(k)>slots(k)).map(([k,l])=>`${need(k)} ${l} targets but ${slots(k)} ${l} caps`);
   renderScanDiff();$('#plLockN').textContent=Object.keys(Q.lock).length?Object.keys(Q.lock).length+' locked':'';
-  ['Take','Hard','Fake'].forEach(k=>{const e=$('#qOff'+k);if(document.activeElement!==e)e.value=Q.offs[k.toLowerCase()]});if(document.activeElement!==$('#qWin'))$('#qWin').value=Q.win;$('#qSun').value=Q.sunrise||'';$('#qNight').value=Q.night||'';renderPreview();
+  ['Take','Hard','Fake'].forEach(k=>{const e=$('#qOff'+k);if(document.activeElement!==e)e.value=Q.offs[k.toLowerCase()]});$('#qSun').value=Q.sunrise||'';$('#qNight').value=Q.night||'';renderPreview();
   {const e=$('#secCount-plan');if(e)e.textContent='· '+P.caps.length+' caps, '+P.hards.length+' HF, '+P.fakes.length+' fakes'}
   $('#plSum').innerHTML=`<div class="times"><span><span class="tag take">Take</span></span><b>${P.caps.length} of ${P.capT.length} castles assigned${P.moved.length?` · ${P.moved.length} moved to hard fakes`:''}${P.unCaps.length?` <span class="bad">· ${P.unCaps.length} uncovered</span>`:''}</b>
    <span><span class="tag hard">Hard fake</span></span><b>${P.hards.length} sends on ${P.hardT.length} castles${P.unHard.length?` <span class="bad">· ${P.unHard.length} short</span>`:''}</b>
@@ -1061,7 +1023,6 @@ document.addEventListener('change',e=>{const s=e.target.closest('#p-castle .ploc
 $('#plLockAll').onclick=()=>{const Q=S.aop;for(const o of PLAN.caps)Q.lock[o.t.id]={k:'take',pid:o.x.p.id};for(const o of PLAN.hards)if(!Q.lock[o.t.id])Q.lock[o.t.id]={k:'hard',pid:o.x.p.id};save();renderArea();draw();toast('Plan locked in')};
 $('#plUnlock').onclick=()=>{S.aop.lock={};save();renderArea();draw();toast('All targets back on auto')};
 [['Take','take'],['Hard','hard'],['Fake','fake']].forEach(([K,k])=>$('#qOff'+K).addEventListener('change',e=>{S.aop.offs[k]=+e.target.value||0;save();renderArea()}));
-$('#qWin').onchange=e=>{S.aop.win=Math.max(0,+e.target.value||0);save();renderArea()};
 $('#qSun').onchange=e=>{S.aop.sunrise=e.target.value;save();renderArea()};
 $('#qNight').onchange=e=>{S.aop.night=e.target.value;save();renderArea()};
 function switchOp(id){const o=S.oplist.find(o=>o.id===id);if(!o)return;S.opcur=id;S.aop=o.aop;focusP=null;$('#plFocus').hidden=true;save();renderArea();draw()}
@@ -1081,7 +1042,6 @@ $('#rsLoad').onclick=()=>{const r=S.rosters[+$('#rsSel').value];if(!r){toast('Pi
 $('#rsDel').onclick=()=>{const i=$('#rsSel').value;if(i===''){toast('Pick a roster first');return}S.rosters.splice(+i,1);save();renderOpBar()};
 setInterval(()=>{if(curTab!=='area')return;for(const e of $$('.cd[data-t]'))e.innerHTML=cdown(+e.dataset.t)},30000);
 $('#plCopy').onclick=()=>{const P=PLAN;if(!P||!P.team.length){toast('Add your team first');return}const t=allOrders();$('#plText').value=t;$('#plTextBox').open=true;copy(t)};
-$('#plOps').onclick=()=>{let n=0;for(const o of PLAN?PLAN.caps:[]){if(S.ops.some(x=>x.h===o.t.id&&x.st!=='done'))continue;S.ops.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),h:o.t.id,name:hname(o.t),x:o.t.x,y:o.t.y,from:o.c.o===String(S.me)?o.c.id:'',unit:S.aop.unit,land:S.aop.land,note:'Capture: '+o.x.p.nick+', '+fmt(o.n)+' troops from '+hname(o.c),st:'planned',at:Date.now()});n++}save();draw();renderOps();toast(n+' captures added to Ops')};
 const areaHint=()=>{$('#areaHint').textContent=akind==='erase'?'Click inside an area to remove it.':ashape==='poly'?'Click to add corners. Click the first corner (or double-click) to finish. Backspace undoes a corner, Esc cancels. Drag to pan.':'Drag to draw. Drag inside a box to move it, or a corner to resize it. Right-drag or two fingers to pan.';$('#polyDone').hidden=!(pdraw&&pdraw.length>=3)};
 $$('#areaKind button').forEach(b=>b.onclick=()=>{akind=b.dataset.ak;$$('#areaKind button').forEach(x=>x.classList.toggle('on',x===b));if(akind==='erase')pdraw=null;areaHint();draw()});
 $$('#areaShape button').forEach(b=>b.onclick=()=>{ashape=b.dataset.as;$$('#areaShape button').forEach(x=>x.classList.toggle('on',x===b));pdraw=null;areaHint();draw()});
