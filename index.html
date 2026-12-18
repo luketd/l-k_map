@@ -133,7 +133,7 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
   #asGrip{display:none}main{grid-template-columns:none!important}
   nav>#sheetBtn{flex:0 0 44px!important}nav>*:not(#sheetBtn){flex-basis:calc((100% - 44px)/4)!important}
   body{height:100dvh;overflow:hidden}
-  header{padding:6px 10px;gap:4px 8px;align-items:center}h1{font-size:19px}#meta{display:none}
+  header{padding:6px 10px;gap:4px 8px;align-items:center}h1{font-size:19px}#meta{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin:2px 0 0}
   header p.hdr{margin-left:0;width:100%;gap:6px;flex-wrap:nowrap;overflow-x:auto}header p.hdr .b.sm{min-height:34px;padding:3px 9px;font-size:13px;white-space:nowrap;flex:none}
   main{display:block;position:relative;flex:1;min-height:0}
   #mapwrap{position:absolute;inset:0}
@@ -1164,21 +1164,26 @@ $('#zTl').onclick=tlOpen;$('#tlX').onclick=tlClose;$('#tlP').onclick=tlPlay;$('#
 
 /* ---------- castle history: points and owner on each scanned day ---------- */
 async function snapLite(d){if(CHC.has(d))return CHC.get(d);const raw=TL&&TL.cache.get(d)||await LKLock.fetchJson('snapshots/'+d+'.enc');const m=new Map();
-  for(const h of raw.Habitat||[])m.set(String(h.id),[+h.points||0,h.player!=null&&h.player!==''?String(h.player):null,h.name||'']);
+  for(const h of raw.Habitat||[])m.set(String(h.id),[+h.points||0,h.player!=null&&h.player!==''?String(h.player):null,h.name||'',+h.publicHabitatType||0]);
   const P=new Map((raw.Player||[]).map(p=>[String(p.id),[p.nick,p.alliance!=null&&p.alliance!==''?String(p.alliance):null]])),A=new Map((raw.Alliance||[]).map(a=>[String(a.id),a.name])),AP=new Map((raw.Alliance||[]).map(a=>[String(a.id),+a.points||0]));
   const v={m,P,A,AP};CHC.set(d,v);if(CHC.size>60)CHC.delete(CHC.keys().next().value);return v}
 let CHseq=0;
+// Why a castle went free: founding a fort frees the castles around it, and a player can move a castle.
+function whyFree(h,o,v0,v1){const idx=W.ID||(W.ID=new Map(W.H.map(x=>[x.id,x])));let mv=null;
+  for(const[id,r]of v1.m){if(r[1]!==o)continue;const p=v0.m.get(id),x=idx.get(id);if(!x)continue;const isNew=!p||p[1]!==o,isFort=r[3]>=2&&(isNew||p[3]!==r[3]);if(!isNew&&!isFort)continue;
+    const dd=Math.max(Math.abs(x.x-h.x),Math.abs(x.y-h.y));if(isFort)return`used for their new ${r[3]>=4?"city":"fort"} at <a href="#${x.x},${x.y}">${x.x}, ${x.y}</a>`;if(!mv)mv=x}
+  if(mv)return`moved to <a href="#${mv.x},${mv.y}">${mv.x}, ${mv.y}</a>`;return v1.P.has(o)?'abandoned':'player left the game'}
 async function castleHist(h){const el=$('#cHo');if(!el)return;const my=++CHseq;let D;try{D=((await LKLock.manifest()).snapshots||[]).slice().sort()}catch(e){el.innerHTML='<p class="mute">Could not load the scan list.</p>';return}
   if(CHdays)D=D.slice(-CHdays);if(!D.length){el.innerHTML='<p class="mute">No daily scans yet.</p>';return}
-  el.innerHTML=`<p class="mute">Loading ${D.length} days…</p>`;const rows=[];
-  for(const d of D){let v;try{v=await snapLite(d)}catch(e){continue}if(my!==CHseq||sel!==h)return;const r=v.m.get(h.id);if(!r)continue;const o=r[1],pn=o?(v.P.get(o)||[])[0]||pname(o):null,al=o?(v.P.get(o)||[])[1]:null;rows.push([d,h.id,r[2],r[0],0,al,pn?pn:'free',o,al?v.A.get(al)||aname(al):''])}
+  el.innerHTML=`<p class="mute">Loading ${D.length} days…</p>`;const rows=[],VS=[];
+  for(const d of D){let v;try{v=await snapLite(d)}catch(e){continue}if(my!==CHseq||sel!==h)return;const r=v.m.get(h.id);if(!r)continue;const o=r[1],pn=o?(v.P.get(o)||[])[0]||pname(o):null,al=o?(v.P.get(o)||[])[1]:null;rows.push([d,h.id,r[2],r[0],0,al,pn?pn:'free',o,al?v.A.get(al)||aname(al):'']);VS.push(v)}
   if(my!==CHseq||sel!==h)return;if(!rows.length){el.innerHTML='<p class="mute">This castle is not in the saved scans.</p>';return}
   const f=rows[0],l=rows[rows.length-1],dp=l[3]-f[3],days=Math.max(1,dayDiff(f[0],l[0])),ch=[];
-  for(let i=1;i<rows.length;i++)if(rows[i][7]!==rows[i-1][7])ch.push([rows[i][0],rows[i-1],rows[i]]);
+  for(let i=1;i<rows.length;i++)if(rows[i][7]!==rows[i-1][7])ch.push([rows[i][0],rows[i-1],rows[i],!rows[i][7]&&rows[i-1][7]?whyFree(h,rows[i-1][7],VS[i-1],VS[i]):'']);
   const who=r=>r[7]?`<a href="#" class="plink" data-p="${esc(r[7])}">${esc(r[6])}</a>${r[8]?' <span class="mute">('+esc(r[8])+')</span>':''}`:'nobody (free)';
   el.innerHTML=`<div class="chips"><span><b>${dp>=0?'+':'−'}${fmt(Math.abs(dp))}</b>pts since ${esc(f[0].slice(5))}</span><span><b>${dp>=0?'+':'−'}${fmt(Math.round(Math.abs(dp)/days))}</b>a day</span><span><b>${ch.length}</b>owner ${ch.length===1?'change':'changes'}</span></div>
     ${chart(rows)}
-    <h3>Owners</h3>${ch.length?`<ul class="list">${ch.slice().reverse().map(([d,a,b])=>`<li><span class="nm"><b>${esc(d)}</b><small>${who(a)} → ${who(b)}</small></span></li>`).join('')}</ul>`:`<p class="mute">Held by ${who(l)} on every scan in this range.</p>`}
+    <h3>Owners</h3>${ch.length?`<ul class="list">${ch.slice().reverse().map(([d,a,b,y])=>`<li><span class="nm"><b>${esc(d)}</b><small>${who(a)} → ${who(b)}${y?` · <b>${y}</b>`:''}</small></span></li>`).join('')}</ul>`:`<p class="mute">Held by ${who(l)} on every scan in this range.</p>`}
     ${rows.length<2?'':`<details><summary class="mute" style="cursor:pointer;padding:6px 0">Day by day table</summary><table><thead><tr><th>Day</th><th>Points</th><th>Owner</th></tr></thead><tbody>${rows.slice().reverse().map(r=>`<tr><td>${esc(r[0])}</td><td>${fmt(r[3])}</td><td>${who(r)}</td></tr>`).join('')}</tbody></table></details>`}`;
   wireChart(el,rows,r=>esc(r[6]))}
 
@@ -1242,7 +1247,7 @@ function choosePlayer(v){v=String(v||'').trim();if(!v)return false;const L=[...W
 $('#meBtn').onclick=openPick;$('#pickOk').onclick=()=>choosePlayer($('#pickIn').value);$('#pickIn').onkeydown=e=>{if(e.key==='Enter')choosePlayer(e.target.value)};$('#pickSkip').onclick=()=>{$('#pick').hidden=true};
 function afterLoad(){$('#loading').style.display='none';txtBtn();$('#wTitle').textContent=WNAME+' war map';meLabel();if(!P_(String(S.me))&&!/^#\d+,\d+/.test(location.hash))openPick();
   if(!P_(String(S.me))){/* keep choice but no castles */}
-  $('#meta').textContent=`World ${W.world} · ${fmt(W.H.length)} castles · ${fmt(W.P.size)} players · ${fmt(W.A.size)} alliances · scan ${W.scan?new Date(W.scan).toLocaleString():'time unknown'}`;
+  $('#meta').textContent=`Scan ${W.scan?new Date(W.scan).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'time unknown'} · World ${W.world} · ${fmt(W.H.length)} castles · ${fmt(W.P.size)} players · ${fmt(W.A.size)} alliances`;
   sel=null;results=[];fillAl();$('#players').innerHTML=[...W.P.values()].sort((a,b)=>a.rank-b.rank).map(p=>`<option value="${esc(p.nick)}">`).join('');renderAll();if(mine.length)fit(mine.length>1?mine:W.H);else fit();if(mine.length)V.s=Math.max(V.s/2.2,4),draw();goHash()}
 // index.html#x,y (used by the changes page) opens the map on that spot and selects the castle there.
 function goHash(){const m=/^#(\d+),(\d+)/.exec(location.hash);if(!m||!W)return;const x=+m[1],y=+m[2],h=W.XY.get(x+','+y);
