@@ -2,12 +2,8 @@ name: Daily map scan
 
 on:
   schedule:
-    # 07:00 UTC = 2:00 AM Eastern (3:00 AM in summer). GitHub can start scheduled runs late;
-    # the snapshot is dated by when the scan actually ran (Eastern).
-    - cron: '0 7 * * *'
-    # Backup run 4 hours later. GitHub sometimes delays or drops scheduled runs; if the first one
-    # worked, this just refreshes today's snapshot.
-    - cron: '0 11 * * *'
+   - cron: '17 7 * * *'
+   - cron: '17 11 * * *'  
   workflow_dispatch: {}
 
 permissions:
