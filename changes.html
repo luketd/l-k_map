@@ -94,6 +94,19 @@ const dayCh=d=>{if(!cache.has(d))cache.set(d,LKLock.fetchJson('changes/'+d+'.enc
 // Every recorded change, oldest first: [{date, conquered, claimed, abandoned}]
 async function allChanges(){const D=(M.changes||[]).slice().sort();const L=[];for(const d of D){try{L.push(await dayCh(d))}catch(e){}}return L}
 const nickOf=s=>String(s||'').replace(/\s*\[[^\]]*\]$/,'');
+// Every owner change between consecutive daily scans: [{date,id,name,x,y,points,t,fp,tp,fa,ta,fn,tn}]
+let EVP=null;
+function allEvents(){if(EVP)return EVP;EVP=(async()=>{const D=(M.snapshots||[]).slice().sort(),out=[];let prev=null;
+  for(const d of D){let sn;try{sn=await snap(d)}catch(e){continue}
+    const P=new Map(sn.Player.map(p=>[String(p.id),p])),A=new Map(sn.Alliance.map(a=>[String(a.id),a.name]));
+    const cur={d,H:new Map(sn.Habitat.map(h=>[String(h.id),h])),P,A};
+    if(prev)for(const[id,h]of cur.H){if(h.player==null)continue;const tp=String(h.player),o=prev.H.get(id),fp=o&&o.player!=null?String(o.player):null,up=fp===tp&&(+o.publicHabitatType||0)<(+h.publicHabitatType||0);if(fp===tp&&!up)continue;
+      const pa=P.get(tp),qa=fp?prev.P.get(fp):null,ta=pa&&pa.alliance!=null?String(pa.alliance):null,fa=qa&&qa.alliance!=null?String(qa.alliance):null;
+      out.push({up,date:d,id,name:h.name||'',x:h.mapX,y:h.mapY,points:+h.points||0,t:+h.publicHabitatType||0,tp,fp,ta,fa,tn:pa?pa.nick:'?',fn:qa?qa.nick:null,tan:ta?A.get(ta)||'':'',fan:fa?prev.A.get(fa)||'':''})}
+    prev=cur}
+  return out})();return EVP}
+const evKind=e=>e.up?'made':e.fp?'cap':'free';
+const T3=e=>e.t>=4?'city':e.t>=2?'fort':'castle';
 // Per-player counts of castles, forts and cities on one day
 async function typesOn(d){if(TYC.has(d))return TYC.get(d);const sn=await snap(d),m=new Map();for(const h of sn.Habitat){if(h.player==null)continue;const o=String(h.player),t=+h.publicHabitatType||0;let c=m.get(o);if(!c)m.set(o,c={c:0,f:0,ci:0});t>=4?c.ci++:t>=2?c.f++:c.c++}TYC.set(d,m);return m}
 const TYPE=t=>t===4?'<span class="ty c">◆ City</span>':t===2?'<span class="ty f">◆ Fort</span>':'<span class="ty">Castle</span>';
@@ -150,15 +163,17 @@ function table(title,cols,rows,limit=200){
 async function showDay(date){
   const out=$('#dayOut'); out.innerHTML='<p class="mute">Loading…</p>';
   try{
-    const d=await enrich(await dayCh(date));await laterFate(d); const P=d.players; const kc=kinds(d.conquered);
+    const d=await enrich(await dayCh(date));await laterFate(d);const MADE=(await allEvents()).filter(e=>e.date===date&&e.up); const P=d.players; const kc=kinds(d.conquered);
     $('#dayNote').textContent='compared with '+d.prevDate;
     out.innerHTML=`<div class="sum">
       <div class="tile"><b>${fmt(d.conquered.length)}</b><span>castles conquered</span><small>${fmt(kc.f)} forts · ${fmt(kc.c)} cities</small></div>
+      <div class="tile"><b>${fmt(MADE.length)}</b><span>forts and cities made</span><small>${kindLine(kinds(MADE))}</small></div>
       <div class="tile"><b>${fmt(d.claimed.length)}</b><span>free castles taken</span></div>
       <div class="tile"><b>${fmt(d.abandoned.length)}</b><span>went free</span><small>${(()=>{const n=k=>d.abandoned.filter(c=>c.why===k).length,m=n('fort')+n('city');const ab=n('abandoned')+n('left');return [ab?ab+' abandoned':'',m?m+' used for new forts':'',n('moved')?n('moved')+' moved':''].filter(Boolean).join(' · ')})()}</small></div>
       <div class="tile"><b>${fmt(P.new.length)}</b><span>new players</span></div>
       <div class="tile"><b>${fmt(P.gone.length)}</b><span>players gone</span></div></div>`
     + grouped('Castles conquered',d.conquered)
+    + table('Forts and cities made',[['Name'],['Type'],['Coords'],['Points',1],['By']],MADE.map(e=>[esc(e.name||'Free castle '+e.id),TYPE(e.t),coord(e.x,e.y),fmt(e.points),esc(e.tn)+(e.tan?` <span class="mute">[${esc(e.tan)}]</span>`:'')]))
     + table('Free castles taken',[['Castle'],['Type'],['Coords'],['Points',1],['By']],d.claimed.map(c=>[esc(c.name||'Free castle '+c.id),TYPE(c.t),coord(c.x,c.y),fmt(c.points),esc(c.to)]))
     + table('Went free (abandoned, merged into forts or moved)',[['Castle'],['Type'],['Coords'],['Points',1],['Was'],['Why'],['Since then']],d.abandoned.slice().sort((a,b)=>(a.why==='abandoned'||a.why==='left')-(b.why==='abandoned'||b.why==='left')||String(a.from).localeCompare(String(b.from))).map(c=>[esc(c.name||'Free castle '+c.id),TYPE(c.t),coord(c.x,c.y),fmt(c.points),esc(c.from),whyCell(c),c.fate?`Taken by <b>${esc(nickOf(c.fate.to))}</b> on ${esc(c.fate.date)}`:'<span class="mute">Still free</span>']))
     + table('Alliances',[['Rank',1],['Alliance'],['Points',1],['Δ',1],['Members',1],['Δ',1],['Castles',1],['Δ',1],['Forts',1],['Δ',1],['Cities',1],['Δ',1]],d.alliances.filter(a=>a.status!=='gone').map(a=>[
@@ -175,15 +190,15 @@ async function hist(){if(!HIST)HIST=await LKLock.fetchJson('history.enc');return
 let GROW=null;
 async function allianceDetail(tr){const nx=tr.nextElementSibling;if(nx&&nx.classList.contains('det')){nx.remove();tr.classList.remove('open');return}
   const id=tr.dataset.a,cols=tr.children.length,det=document.createElement('tr');det.className='det';det.innerHTML=`<td colspan="${cols}"><p class="mute">Loading…</p></td>`;tr.after(det);tr.classList.add('open');
-  const L=(await allChanges()).filter(c=>(GROW.all||c.date>GROW.base)&&c.date<=GROW.last),by=new Map(),lost=[];let free=0;
-  const add=(k,d,x,kind)=>{if(!by.has(k))by.set(k,[]);by.get(k).push([d,x,kind])};
-  for(const c of L){for(const x of c.conquered){if(x.toAlliance&&String(x.toAlliance.id)===id&&!(x.fromAlliance&&String(x.fromAlliance.id)===id))add(nickOf(x.to),c.date,x,'cap');else if(x.fromAlliance&&String(x.fromAlliance.id)===id&&!(x.toAlliance&&String(x.toAlliance.id)===id))lost.push([c.date,x])}
-    for(const x of c.claimed)if(x.toAlliance&&String(x.toAlliance.id)===id){add(nickOf(x.to),c.date,x,'free');free++}}
-  const P=[...by.entries()].sort((a,b)=>b[1].filter(z=>z[2]==='cap').length-a[1].filter(z=>z[2]==='cap').length||b[1].length-a[1].length);
-  const li=([d,x,k])=>`<li>${esc(d)} · <b>${esc(x.name||'Free castle '+x.id)}</b> ${TYPE(x.t)} ${coord(x.x,x.y)} · ${k==='cap'?'from '+esc(x.from):'<span class="mute">free castle</span>'}</li>`;
-  det.firstChild.innerHTML=!P.length&&!lost.length?`<p class="mute">No captures recorded between ${esc(GROW.base)} and ${esc(GROW.last)}.</p>`:
-    `<div class="det-in">${P.map(([n,a])=>{const cap=a.filter(z=>z[2]==='cap').length,fr=a.length-cap;return`<details><summary><b>${esc(n)}</b> <span class="mute">· ${cap} captured${fr?', '+fr+' free taken':''}</span></summary><ul>${a.slice().reverse().map(li).join('')}</ul></details>`}).join('')}
-     ${lost.length?`<details><summary class="down"><b>Lost to others</b> <span class="mute">· ${lost.length}</span></summary><ul>${lost.slice().reverse().map(([d,x])=>`<li>${esc(d)} · <b>${esc(x.name||'Free castle '+x.id)}</b> ${TYPE(x.t)} ${coord(x.x,x.y)} · ${esc(nickOf(x.from))} lost it to ${esc(x.to)}</li>`).join('')}</ul></details>`:''}</div>`}
+  const E=(await allEvents()).filter(e=>(GROW.all||e.date>GROW.base)&&e.date<=GROW.last),mine=E.filter(e=>e.ta===id&&(e.up||e.fa!==id)),lost=E.filter(e=>e.fa===id&&e.ta!==id&&!e.up),by=new Map();
+  for(const e of mine){if(!by.has(e.tp))by.set(e.tp,[]);by.get(e.tp).push(e)}
+  const P=[...by.values()].sort((a,b)=>b.filter(e=>evKind(e)==='cap').length-a.filter(e=>evKind(e)==='cap').length||b.length-a.length);
+  const nm=e=>esc(e.name||'Free castle '+e.id),how=e=>evKind(e)==='cap'?'from '+esc(e.fn)+(e.fan?` <span class="mute">[${esc(e.fan)}]</span>`:''):evKind(e)==='made'?`<span class="mute">turned into a ${T3(e)}</span>`:'<span class="mute">free castle</span>';
+  const li=e=>`<li>${esc(e.date)} · <b>${nm(e)}</b> ${TYPE(e.t)} ${coord(e.x,e.y)} · ${how(e)}</li>`;
+  const sumL=a=>{const c=a.filter(e=>evKind(e)==='cap'),m=a.filter(e=>e.up),f=a.filter(e=>evKind(e)==='free');return[c.length?'captured '+kindLine(kinds(c)):'',m.length?'made '+kindLine(kinds(m)):'',f.length?f.length+' free taken':''].filter(Boolean).join(' · ')};
+  det.firstChild.innerHTML=!P.length&&!lost.length?`<p class="mute">Nothing recorded between ${esc(GROW.base)} and ${esc(GROW.last)}.</p>`:
+    `<div class="det-in"><p style="margin:0 0 6px"><b>Whole alliance:</b> ${sumL(mine)||'nothing gained'}${lost.length?` · <span class="down">lost ${kindLine(kinds(lost))}</span>`:''}</p>${P.map(a=>`<details><summary><b>${esc(a[0].tn)}</b> <span class="mute">· ${sumL(a)}</span></summary><ul>${a.slice().reverse().map(li).join('')}</ul></details>`).join('')}
+     ${lost.length?`<details><summary class="down"><b>Lost to others</b> <span class="mute">· ${kindLine(kinds(lost))}</span></summary><ul>${lost.slice().reverse().map(e=>`<li>${esc(e.date)} · <b>${nm(e)}</b> ${TYPE(e.t)} ${coord(e.x,e.y)} · ${esc(e.fn)} lost it to ${esc(e.tn)}${e.tan?` <span class="mute">[${esc(e.tan)}]</span>`:''}</li>`).join('')}</ul></details>`:''}</div>`}
 $('#growOut').addEventListener('click',e=>{if(e.target.closest('a,details'))return;const tr=e.target.closest('tr[data-a]');if(tr)allianceDetail(tr)});
 $('#growOut').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const tr=e.target.closest('tr[data-a]');if(tr)allianceDetail(tr)});
 async function showGrowth(){
@@ -223,13 +238,17 @@ async function showPlayer(){
   const hist_=table(nick+(ids.length>1?' (several players share this name)':''),[['Day'],['Points',1],['Δ',1],['Castles',1],['Δ',1],['Forts',1],['Δ',1],['Cities',1],['Δ',1],['Rank',1],['Alliance']],
     rows.map(r=>{const t=T.get(r[0]),o=prev;prev=r;const pt=o&&T.get(o[0]);const cell=(k)=>t?fmt(t[k]):'';const dl=k=>t&&pt?sg(t[k]-pt[k]):'';
       return [r[0],fmt(r[3]),o?sg(r[3]-o[3]):'',t?cell('c'):fmt(r[6]),t&&pt?dl('c'):(o?sg(r[6]-o[6]):''),cell('f'),dl('f'),cell('ci'),dl('ci'),fmt(r[4]),esc(anames.get(r[5])||'')]}).reverse(),400);
-  const L=await allChanges(),mine=x=>nickOf(x).toLowerCase()===q,took=[],free=[],lost=[];
-  for(const c of L){for(const x of c.conquered){if(mine(x.to))took.push([c.date,x]);else if(mine(x.from))lost.push([c.date,x])}for(const x of c.claimed)if(mine(x.to))free.push([c.date,x])}
-  const nm=x=>esc(x.name||'Free castle '+x.id),cnt=a=>{const k=kinds(a.map(z=>z[1]));return kindLine(k)};
-  $('#playerOut').innerHTML=hist_
-    +(took.length?table(`Castles captured from other players · ${cnt(took)}`,[['Day'],['Castle'],['Type'],['Coords'],['Points',1],['Taken from']],took.reverse().map(([d,x])=>[d,nm(x),TYPE(x.t),coord(x.x,x.y),fmt(x.points),esc(x.from)])):'<h2>Castles captured</h2><p class="empty">None recorded yet.</p>')
-    +table(`Free castles taken · ${cnt(free)}`,[['Day'],['Castle'],['Type'],['Coords'],['Points',1]],free.reverse().map(([d,x])=>[d,nm(x),TYPE(x.t),coord(x.x,x.y),fmt(x.points)]))
-    +table(`Castles lost to other players · ${cnt(lost)}`,[['Day'],['Castle'],['Type'],['Coords'],['Points',1],['Taken by']],lost.reverse().map(([d,x])=>[d,nm(x),TYPE(x.t),coord(x.x,x.y),fmt(x.points),esc(x.to)]));
+  const E=await allEvents(),took=E.filter(e=>e.tp===id&&e.fp&&!e.up),made=E.filter(e=>e.tp===id&&e.up),free=E.filter(e=>e.tp===id&&!e.fp),lost=E.filter(e=>e.fp===id&&e.tp!==id);
+  const nm=x=>esc(x.name||'Free castle '+x.id),by=(a,tt)=>a.filter(e=>T3(e)===tt),who=(n,an)=>esc(n)+(an?` <span class="mute">[${esc(an)}]</span>`:'');
+  const tl=(title,a,cols,row)=>a.length?table(`${title} · ${kindLine(kinds(a))}`,cols,a.slice().reverse().map(row)):'';
+  const capCols=[['Day'],['Castle'],['Type'],['Coords'],['Points',1],['Taken from']],capRow=e=>[e.date,nm(e),TYPE(e.t),coord(e.x,e.y),fmt(e.points),who(e.fn,e.fan)];
+  const tiles=`<div class="sum"><div class="tile"><b>${fmt(took.length)}</b><span>captured from players</span><small>${kindLine(kinds(took))}</small></div><div class="tile"><b>${fmt(made.length)}</b><span>forts and cities made</span><small>${kindLine(kinds(made))}</small></div><div class="tile"><b>${fmt(free.length)}</b><span>free castles taken</span></div><div class="tile"><b>${fmt(lost.length)}</b><span>lost to others</span><small>${kindLine(kinds(lost))}</small></div></div>`;
+  $('#playerOut').innerHTML=hist_+`<h2>Captures since ${esc((M.snapshots||[]).slice().sort()[0]||'')}</h2>`+tiles
+    +tl('Cities captured',by(took,'city'),capCols,capRow)+tl('Forts captured',by(took,'fort'),capCols,capRow)+tl('Castles captured',by(took,'castle'),capCols,capRow)
+    +tl('Forts and cities made',made,[['Day'],['Name'],['Type'],['Coords'],['Points',1]],e=>[e.date,nm(e),TYPE(e.t),coord(e.x,e.y),fmt(e.points)])
+    +tl('Free castles taken',free,[['Day'],['Castle'],['Type'],['Coords'],['Points',1]],e=>[e.date,nm(e),TYPE(e.t),coord(e.x,e.y),fmt(e.points)])
+    +tl('Lost to other players',lost,[['Day'],['Castle'],['Type'],['Coords'],['Points',1],['Taken by']],e=>[e.date,nm(e),TYPE(e.t),coord(e.x,e.y),fmt(e.points),who(e.tn,e.tan)])
+    +(took.length+made.length+free.length+lost.length?'':'<p class="empty">No captures recorded yet.</p>');
 }
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
