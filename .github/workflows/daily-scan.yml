@@ -1,9 +1,7 @@
 name: Daily map scan
 
 on:
-  schedule:
-   - cron: '17 7 * * *'
-   - cron: '17 11 * * *'  
+    
   workflow_dispatch: {}
 
 permissions:
