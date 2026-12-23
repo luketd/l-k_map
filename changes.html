@@ -18,6 +18,8 @@ header p{margin:0;color:var(--mute);font-size:14px}
 header a{color:inherit;font-weight:600}
 main{max-width:1100px;margin:0 auto;padding:16px}
 .bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+.rng{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.rng button{background:none;border:0;border-left:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;padding:7px 11px;cursor:pointer;min-height:36px}.rng button:first-child{border-left:0}.rng button.on{background:var(--acc);color:#1a1100;font-weight:700}
+.dd{white-space:nowrap;color:var(--mute)}
 select,input{font:inherit;padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:inherit;min-height:44px}
 nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
 nav button{border:0;background:none;color:var(--mute);font:700 15px Rajdhani,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:10px 12px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
@@ -46,10 +48,25 @@ tr:last-child td{border-bottom:0}
   header{padding:8px 10px;gap:4px 10px}h1{font-size:19px}header p{font-size:13px}
   main{padding:10px}
   .sum{gap:8px}.tile{min-width:0;flex:1 1 calc(50% - 8px);padding:8px 10px}.tile b{font-size:20px}
-  table{font-size:14px;min-width:520px}th,td{padding:6px 8px}
-  .wrap{-webkit-overflow-scrolling:touch}
+  .wrap{-webkit-overflow-scrolling:touch;border:0;background:none}
   h2{font-size:17px}
-  nav button{padding:10px 8px;font-size:14px}
+  .rng{width:100%}.rng button{flex:1;padding:8px 4px}
+  nav{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+  nav button{padding:10px 8px;font-size:13px;letter-spacing:.03em;white-space:nowrap;flex:none}
+  /* tables become cards: the first column is the title, the rest are labelled pairs */
+  .wrap table,.wrap tbody,.wrap tr,.wrap td{display:block;width:auto}
+  .wrap table{font-size:14px;min-width:0;border-collapse:separate}
+  .wrap thead{display:none}
+  .wrap tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:10px 12px;margin:0 0 8px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  .wrap td{padding:0!important;border:0!important;white-space:normal!important;text-align:left!important;min-width:0;overflow-wrap:anywhere}
+  .wrap td::before{content:attr(data-l);display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-bottom:1px}
+  .wrap td:first-child{grid-column:1/-1;font-weight:700;font-size:15px}.wrap td:first-child::before{display:none}
+  .wrap td[data-l="Alliance"]{grid-column:1/-1;font-weight:700}
+  .wrap td:empty,.wrap td[data-l=""]::before{display:none}
+  .wrap tr.grp{display:block;background:none;border:0;padding:12px 2px 4px;margin:0}.wrap tr.grp td{font-size:15px;background:none}
+  .wrap tr.det{display:block;padding:8px 10px;margin-top:-4px}.wrap tr.det td{background:none}
+  .wrap tr.click td:first-child::after{content:'  ▸ tap for captures';font-weight:400;font-size:12px;color:var(--mute)}.wrap tr.open td:first-child::after{content:'  ▾'}
+  .det-in ul{padding-left:14px}
 }
 .btn{background:var(--acc);color:#1a1100!important;border-radius:8px;padding:6px 12px;font-weight:700;text-decoration:none}
 </style>
@@ -67,7 +84,7 @@ tr:last-child td{border-bottom:0}
     <button role="tab" aria-selected="false" data-t="player">Player history</button>
   </nav>
   <section id="t-day">
-    <div class="bar"><label for="day">Day</label><select id="day"></select><span id="dayNote" class="mute"></span></div>
+    <div class="bar"><label for="day">Day</label><select id="day"></select><span class="rng" id="rng" role="group" aria-label="How many days to show"><button data-n="1" class="on">That day</button><button data-n="3">3 days</button><button data-n="7">7 days</button><button data-n="15">15 days</button><button data-n="30">30 days</button></span><span id="dayNote" class="mute"></span></div>
     <div id="dayOut"></div>
   </section>
   <section id="t-growth" hidden>
@@ -80,6 +97,11 @@ tr:last-child td{border-bottom:0}
   </section>
 </main>
 <script src="lk-unlock.js"></script>
+<script>
+// Label each table cell with its column name, so phones can show rows as cards.
+new MutationObserver(()=>{document.querySelectorAll('.wrap table').forEach(t=>{if(t.dataset.lab===String(t.rows.length))return;const H=[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim());let last='';
+  t.querySelectorAll('tbody tr').forEach(tr=>{if(tr.classList.contains('grp')||tr.classList.contains('det'))return;[...tr.children].forEach((td,i)=>{let l=H[i]||'';if(l==='Δ')l=(last?last+' Δ':'Change');else last=l;td.dataset.l=l})});t.dataset.lab=String(t.rows.length)})}).observe(document.body,{childList:true,subtree:true});
+</script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
@@ -131,7 +153,7 @@ function whyFree(rows,s0,s1){const H0=new Map(s0.Habitat.map(h=>[String(h.id),h]
 const WHY={fort:'Used for a new fort',city:'Used for a new city',moved:'Moved',left:'Player left the game',abandoned:'Abandoned'};
 const whyCell=c=>(WHY[c.why]||'Abandoned')+(c.at?(c.why==='moved'?' to ':' at ')+coord(c.at[0],c.at[1]):'');
 // For castles that went free: who took them on a later day, if anyone.
-async function laterFate(d){if(d._fate)return;const L=await allChanges();for(const r of d.abandoned){for(const c of L){if(c.date<=d.date)continue;const x=[...c.conquered,...c.claimed].find(y=>String(y.id)===String(r.id));if(x){r.fate={date:c.date,to:x.to};break}}}d._fate=1}
+async function laterFate(d){if(d._fate)return;const L=await allChanges();for(const r of d.abandoned){for(const c of L){if(c.date<=(r.date||d.date))continue;const x=[...c.conquered,...c.claimed].find(y=>String(y.id)===String(r.id));if(x){r.fate={date:c.date,to:x.to};break}}}d._fate=1}
 async function enrich(d){
   const rows=[...d.conquered,...d.claimed,...d.abandoned];
   const need=rows.some(r=>r.t===undefined||(r.toAlliance===undefined&&r.fromAlliance===undefined))||d.alliances.some(a=>a.forts===undefined)||[...d.players.gainers,...d.players.losers].some(x=>x.forts===undefined);
@@ -145,14 +167,14 @@ async function enrich(d){
   for(const x of [...d.players.gainers,...d.players.losers])if(x.forts===undefined){const k=String(x.id);x.forts=I1.pF.get(k)||0;x.dForts=x.forts-(I0.pF.get(k)||0);x.cities=I1.pC.get(k)||0;x.dCities=x.cities-(I0.pC.get(k)||0)}
   d._enriched=1;return d}
 // Conquered castles, one block per alliance that took them (biggest first), players with no alliance last.
-function grouped(title,rows){
+function grouped(title,rows,multi){
   if(!rows.length)return'';const G=new Map();
   for(const r of rows){const k=r.toAlliance?r.toAlliance.id:'';if(!G.has(k))G.set(k,{name:r.toAlliance?r.toAlliance.name:'No alliance',rows:[]});G.get(k).rows.push(r)}
   const groups=[...G.entries()].sort((a,b)=>(a[0]==='')-(b[0]==='')||b[1].rows.length-a[1].rows.length).map(e=>e[1]);
   const all=kinds(rows);
-  return `<h2>${esc(title)} <span class="mute" style="font:600 14px 'Source Sans 3';text-transform:none;letter-spacing:0">(${kindLine(all)})</span></h2><div class="wrap"><table><thead><tr><th>Castle</th><th>Type</th><th>Coords</th><th class="n">Points</th><th>Taken from</th><th>By</th></tr></thead><tbody>${
-    groups.map(g=>{g.rows.sort((a,b)=>b.t-a.t||b.points-a.points);return `<tr class="grp"><td colspan="6">${esc(g.name)} <span class="mute">· ${kindLine(kinds(g.rows))}</span></td></tr>`+
-      g.rows.map(c=>`<tr><td>${esc(c.name||'Free castle '+c.id)}</td><td>${TYPE(c.t)}</td><td>${coord(c.x,c.y)}</td><td class="n">${fmt(c.points)}</td><td>${esc(c.from)}</td><td>${esc(String(c.to).replace(/\s*\[[^\]]*\]$/,''))}</td></tr>`).join('')}).join('')}</tbody></table></div>`}
+  return `<h2>${esc(title)} <span class="mute" style="font:600 14px 'Source Sans 3';text-transform:none;letter-spacing:0">(${kindLine(all)})</span></h2><div class="wrap"><table><thead><tr><th>Castle</th><th>Type</th><th>Coords</th><th class="n">Points</th><th>Taken from</th><th>By</th>${multi?'<th>Day</th>':''}</tr></thead><tbody>${
+    groups.map(g=>{g.rows.sort((a,b)=>b.t-a.t||b.points-a.points);return `<tr class="grp"><td colspan="${multi?7:6}">${esc(g.name)} <span class="mute">· ${kindLine(kinds(g.rows))}</span></td></tr>`+
+      g.rows.map(c=>`<tr><td>${esc(c.name||'Free castle '+c.id)}</td><td>${TYPE(c.t)}</td><td>${coord(c.x,c.y)}</td><td class="n">${fmt(c.points)}</td><td>${esc(c.from)}</td><td>${esc(String(c.to).replace(/\s*\[[^\]]*\]$/,''))}</td>${multi?`<td class="dd">${esc(c.date)}</td>`:''}</tr>`).join('')}).join('')}</tbody></table></div>`}
 
 function table(title,cols,rows,limit=200){
   if(!rows.length)return'';
@@ -160,11 +182,42 @@ function table(title,cols,rows,limit=200){
   return `<h2>${esc(title)} <span class="mute" style="font:600 14px 'Source Sans 3'">(${fmt(rows.length)})</span></h2><div class="wrap"><table><thead><tr>${cols.map(c=>`<th${c[1]?' class="n"':''}>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${
     rows.slice(0,limit).map(r=>'<tr>'+r.map((v,i)=>`<td${cols[i][1]?' class="n"':''}>${v}</td>`).join('')+'</tr>').join('')}</tbody></table></div>${more}`;
 }
+// Several days at once: the castle lists are every day's rows added up, and the player and alliance
+// tables compare the scan before the first day with the scan of the last day.
+const short=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+let RANGE=1;
+async function buildRange(date,n){
+  const end=new Date(date+'T12:00:00');const start=new Date(end);start.setDate(start.getDate()-(n-1));const lo=start.toISOString().slice(0,10);
+  const D=(M.changes||[]).filter(x=>x>=lo&&x<=date).sort();const days=[];
+  for(const x of D){try{const d=await enrich(await dayCh(x));await laterFate(d);days.push(d)}catch(e){}}
+  if(!days.length)throw new Error('no changes recorded for those days');
+  const tag=(d,L)=>L.map(r=>(r.date=d.date,r));
+  const R={date,prevDate:days[0].prevDate,days:days.map(d=>d.date),multi:true,
+    conquered:days.flatMap(d=>tag(d,d.conquered)),claimed:days.flatMap(d=>tag(d,d.claimed)),abandoned:days.flatMap(d=>tag(d,d.abandoned)),newCastles:days.flatMap(d=>tag(d,d.newCastles))};
+  const [s0,s1]=await Promise.all([snap(R.prevDate),snap(date)]);
+  const cnt=sn=>{const m=new Map();for(const h of sn.Habitat){if(h.player==null)continue;const o=String(h.player),t=+h.publicHabitatType||0;let c=m.get(o);if(!c)m.set(o,c={all:0,f:0,ci:0});c.all++;t>=4?c.ci++:t>=2?c.f++:0}return m};
+  const C0=cnt(s0),C1=cnt(s1),Z={all:0,f:0,ci:0};
+  const P0=new Map(s0.Player.map(p=>[String(p.id),p])),P1=new Map(s1.Player.map(p=>[String(p.id),p]));
+  const A0=new Map(s0.Alliance.map(a=>[String(a.id),a])),A1=new Map(s1.Alliance.map(a=>[String(a.id),a]));
+  const aSum=(sn,Cm)=>{const m=new Map();for(const p of sn.Player){if(p.alliance==null)continue;const k=String(p.alliance);let a=m.get(k);if(!a)m.set(k,a={members:0,all:0,f:0,ci:0});const c=Cm.get(String(p.id))||Z;a.members++;a.all+=c.all;a.f+=c.f;a.ci+=c.ci}return m};
+  const S0=aSum(s0,C0),S1=aSum(s1,C1);
+  R.alliances=[...A1.values()].map(a=>{const k=String(a.id),o=A0.get(k),x=S1.get(k)||{members:0,all:0,f:0,ci:0},y=S0.get(k)||{members:0,all:0,f:0,ci:0};
+    return {id:k,name:a.name,rank:a.rank,dRank:o&&o.rank&&a.rank?o.rank-a.rank:0,points:a.points,dPoints:a.points-(o?o.points:0),members:x.members,dMembers:x.members-y.members,castles:x.all,dCastles:x.all-y.all,forts:x.f,dForts:x.f-y.f,cities:x.ci,dCities:x.ci-y.ci,status:o?'':'new'}}).sort((a,b)=>(a.rank||1e9)-(b.rank||1e9));
+  const pl=[];for(const[k,p]of P1){const o=P0.get(k);if(!o)continue;const c=C1.get(k)||Z,c0=C0.get(k)||Z;pl.push({id:k,nick:p.nick,points:p.points,dPoints:p.points-o.points,castles:c.all,dCastles:c.all-c0.all,forts:c.f,dForts:c.f-c0.f,cities:c.ci,dCities:c.ci-c0.ci})}
+  const an=(A,id)=>id==null?'none':(A.get(String(id))||{}).name||'none';
+  R.players={gainers:pl.filter(x=>x.dPoints>0).sort((a,b)=>b.dPoints-a.dPoints),losers:pl.filter(x=>x.dPoints<0).sort((a,b)=>a.dPoints-b.dPoints),
+    new:[...P1].filter(([k])=>!P0.has(k)).map(([k,p])=>({id:k,nick:p.nick,points:p.points,castles:(C1.get(k)||Z).all})),
+    gone:[...P0].filter(([k])=>!P1.has(k)).map(([k,p])=>({id:k,nick:p.nick,points:p.points})),
+    allianceMoves:[...P1].filter(([k,p])=>P0.has(k)&&String(P0.get(k).alliance??'')!==String(p.alliance??'')).map(([k,p])=>({nick:p.nick,from:an(A0,P0.get(k).alliance),to:an(A1,p.alliance)}))};
+  return R}
 async function showDay(date){
   const out=$('#dayOut'); out.innerHTML='<p class="mute">Loading…</p>';
   try{
-    const d=await enrich(await dayCh(date));await laterFate(d);const MADE=(await allEvents()).filter(e=>e.date===date&&e.up); const P=d.players; const kc=kinds(d.conquered);
-    $('#dayNote').textContent='compared with '+d.prevDate;
+    const n=RANGE;const d=n>1?await buildRange(date,n):await enrich(await dayCh(date));if(n===1)await laterFate(d);const M2=d.multi;const inR=M2?new Set(d.days):new Set([date]);
+    const MADE=(await allEvents()).filter(e=>inR.has(e.date)&&e.up); const P=d.players; const kc=kinds(d.conquered);
+    if(date!==$('#day').value)return;
+    $('#dayNote').textContent=M2?`${short(d.prevDate)} to ${short(date)} · ${d.days.length} daily scan${d.days.length===1?'':'s'}`+(d.days.length<n?` (only ${d.days.length} recorded)`:''):'compared with '+d.prevDate;
+    const DC=M2?[['Day']]:[],dc=r=>M2?[`<span class="dd">${esc(r.date)}</span>`]:[];
     out.innerHTML=`<div class="sum">
       <div class="tile"><b>${fmt(d.conquered.length)}</b><span>castles conquered</span><small>${fmt(kc.f)} forts · ${fmt(kc.c)} cities</small></div>
       <div class="tile"><b>${fmt(MADE.length)}</b><span>forts and cities made</span><small>${kindLine(kinds(MADE))}</small></div>
@@ -172,10 +225,10 @@ async function showDay(date){
       <div class="tile"><b>${fmt(d.abandoned.length)}</b><span>went free</span><small>${(()=>{const n=k=>d.abandoned.filter(c=>c.why===k).length,m=n('fort')+n('city');const ab=n('abandoned')+n('left');return [ab?ab+' abandoned':'',m?m+' used for new forts':'',n('moved')?n('moved')+' moved':''].filter(Boolean).join(' · ')})()}</small></div>
       <div class="tile"><b>${fmt(P.new.length)}</b><span>new players</span></div>
       <div class="tile"><b>${fmt(P.gone.length)}</b><span>players gone</span></div></div>`
-    + grouped('Castles conquered',d.conquered)
-    + table('Forts and cities made',[['Name'],['Type'],['Coords'],['Points',1],['By']],MADE.map(e=>[esc(e.name||'Free castle '+e.id),TYPE(e.t),coord(e.x,e.y),fmt(e.points),esc(e.tn)+(e.tan?` <span class="mute">[${esc(e.tan)}]</span>`:'')]))
-    + table('Free castles taken',[['Castle'],['Type'],['Coords'],['Points',1],['By']],d.claimed.map(c=>[esc(c.name||'Free castle '+c.id),TYPE(c.t),coord(c.x,c.y),fmt(c.points),esc(c.to)]))
-    + table('Went free (abandoned, merged into forts or moved)',[['Castle'],['Type'],['Coords'],['Points',1],['Was'],['Why'],['Since then']],d.abandoned.slice().sort((a,b)=>(a.why==='abandoned'||a.why==='left')-(b.why==='abandoned'||b.why==='left')||String(a.from).localeCompare(String(b.from))).map(c=>[esc(c.name||'Free castle '+c.id),TYPE(c.t),coord(c.x,c.y),fmt(c.points),esc(c.from),whyCell(c),c.fate?`Taken by <b>${esc(nickOf(c.fate.to))}</b> on ${esc(c.fate.date)}`:'<span class="mute">Still free</span>']))
+    + grouped('Castles conquered',d.conquered,M2)
+    + table('Forts and cities made',[['Name'],['Type'],['Coords'],['Points',1],['By'],...DC],MADE.map(e=>[esc(e.name||'Free castle '+e.id),TYPE(e.t),coord(e.x,e.y),fmt(e.points),esc(e.tn)+(e.tan?` <span class="mute">[${esc(e.tan)}]</span>`:''),...dc(e)]))
+    + table('Free castles taken',[['Castle'],['Type'],['Coords'],['Points',1],['By'],...DC],d.claimed.map(c=>[esc(c.name||'Free castle '+c.id),TYPE(c.t),coord(c.x,c.y),fmt(c.points),esc(c.to),...dc(c)]))
+    + table('Went free (abandoned, merged into forts or moved)',[['Castle'],['Type'],['Coords'],['Points',1],['Was'],['Why'],['Since then'],...DC],d.abandoned.slice().sort((a,b)=>(a.why==='abandoned'||a.why==='left')-(b.why==='abandoned'||b.why==='left')||String(a.from).localeCompare(String(b.from))).map(c=>[esc(c.name||'Free castle '+c.id),TYPE(c.t),coord(c.x,c.y),fmt(c.points),esc(c.from),whyCell(c),c.fate?`Taken by <b>${esc(nickOf(c.fate.to))}</b> on ${esc(c.fate.date)}`:'<span class="mute">Still free</span>',...dc(c)]))
     + table('Alliances',[['Rank',1],['Alliance'],['Points',1],['Δ',1],['Members',1],['Δ',1],['Castles',1],['Δ',1],['Forts',1],['Δ',1],['Cities',1],['Δ',1]],d.alliances.filter(a=>a.status!=='gone').map(a=>[
         (a.rank??'')+(a.dRank?` <span class="${a.dRank>0?'up':'down'}">${a.dRank>0?'▲':'▼'}${Math.abs(a.dRank)}</span>`:''),esc(a.name)+(a.status?` <span class="mute">(${a.status})</span>`:''),fmt(a.points),sg(a.dPoints),fmt(a.members),sg(a.dMembers),fmt(a.castles),sg(a.dCastles),fmt(a.forts),sg(a.dForts),fmt(a.cities),sg(a.dCities)]),60)
     + table('Top growth',[['Player'],['Points',1],['Δ points',1],['Castles',1],['Δ castles',1],['Forts',1],['Δ',1],['Cities',1],['Δ',1]],P.gainers.map(x=>[esc(x.nick),fmt(x.points),sg(x.dPoints),fmt(x.castles),sg(x.dCastles),fmt(x.forts),sg(x.dForts),fmt(x.cities),sg(x.dCities)]),25)
@@ -183,7 +236,7 @@ async function showDay(date){
     + table('Alliance moves',[['Player'],['From'],['To']],P.allianceMoves.map(x=>[esc(x.nick),esc(x.from),esc(x.to)]))
     + table('New players',[['Player'],['Points',1],['Castles',1]],P.new.map(x=>[esc(x.nick),fmt(x.points),fmt(x.castles)]))
     + table('Players gone',[['Player'],['Last points',1]],P.gone.map(x=>[esc(x.nick),fmt(x.points)]))
-    + table('New castles on the map',[['Castle'],['Coords'],['Owner']],d.newCastles.map(c=>[esc(c.name||'Free castle '+c.id),coord(c.x,c.y),esc(c.owner)]),60);
+    + table('New castles on the map',[['Castle'],['Coords'],['Owner'],...DC],d.newCastles.map(c=>[esc(c.name||'Free castle '+c.id),coord(c.x,c.y),esc(c.owner),...dc(c)]),60);
   }catch(e){out.innerHTML='<p class="down">Could not load that day: '+esc(e.message)+'</p>'}
 }
 async function hist(){if(!HIST)HIST=await LKLock.fetchJson('history.enc');return HIST}
@@ -260,6 +313,8 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 $('#span').onchange=showGrowth;
 $('#who').onchange=showPlayer;
 $('#day').onchange=e=>showDay(e.target.value);
+$('#rng').onclick=e=>{const b=e.target.closest('button[data-n]');if(!b)return;RANGE=+b.dataset.n;document.querySelectorAll('#rng button').forEach(x=>x.classList.toggle('on',x===b));localStorage.setItem('lk-chRange',RANGE);showDay($('#day').value)};
+{const r=+localStorage.getItem('lk-chRange');if([3,7,15,30].includes(r)){RANGE=r;document.querySelectorAll('#rng button').forEach(x=>x.classList.toggle('on',+x.dataset.n===r))}}
 
 (async()=>{try{
   await LKLock.unlock(); M=await LKLock.manifest();

@@ -128,7 +128,7 @@ textarea{min-height:64px;resize:vertical}
 table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600;font-size:13px}
 td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
 /* Phones and narrow windows: the map fills the screen and the side panel becomes a bottom sheet (tabs always visible, tap a tab or the handle to open it). */
-.sheetbtn{display:none}
+.sheetbtn{display:none}#sheetGrip{display:none}#toPlan{display:none}.opjump{display:none}
 @media(max-width:860px){
   #asGrip{display:none}main{grid-template-columns:none!important}
   nav>#sheetBtn{flex:0 0 44px!important}nav>*:not(#sheetBtn){flex-basis:calc((100% - 44px)/4)!important}
@@ -153,7 +153,39 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
   #cqBar{bottom:56px;width:calc(100% - 12px)}#cqBar .row{flex-wrap:wrap!important}main:has(aside:not(.min)) #cqBar{display:none}
   main:has(aside:not(.min)) #tlBar{display:none}
   #tip{display:none!important}
+
+  /* ---- phones: more map, one-row bars, a resizable sheet, bigger touch targets ---- */
+  header{padding:5px 10px 4px}h1{font-size:17px;line-height:1.15}
+  header p.hdr{scrollbar-width:none}header p.hdr::-webkit-scrollbar,.tb::-webkit-scrollbar,nav::-webkit-scrollbar,#areaStrip::-webkit-scrollbar{display:none}
+  header p.hdr .b.sm{min-height:36px}header p.hdr a:not(.b){flex:none;padding:8px 4px}
+  .tb{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent)}
+  .tb>*{flex:none}.tb .b,.tb .seg button{min-height:40px}
+  #areaStrip,#meas{top:54px}
+  #areaStrip{flex-wrap:wrap;gap:6px;padding:5px}#areaStrip>*{flex:none}#areaHint{display:none}
+  #areaStrip .seg button,#areaStrip .b{min-height:40px}#areaStrip .seg button{padding:4px 8px}
+  aside:not(.min){height:var(--sheetH,58%);max-height:none}
+  #sheetGrip{display:flex;justify-content:center;align-items:center;height:18px;touch-action:none;cursor:ns-resize;flex:none}
+  #sheetGrip span{width:44px;height:5px;border-radius:3px;background:var(--line)}
+  aside.min #sheetGrip{height:12px}
+  nav{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  nav>*{flex:none!important}nav>*:not(#sheetBtn){padding:10px 14px!important}
+  nav>#sheetBtn{position:sticky;left:0;background:var(--panel);z-index:1;flex:0 0 44px!important}
+  .pane .b,.pane select,.pane input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:42px}
+  .pane .b.sm{min-height:38px;padding:6px 12px}
+  .pane .ck{min-height:38px;display:inline-flex;align-items:center;gap:6px}
+  .pane input[type=checkbox],.pane input[type=radio]{width:20px;height:20px}
+  .pane .list li{min-height:44px}
+  .pane .scroll,.pane .wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .pane h2{font-size:20px}
+  #opSel{flex:1 1 100%!important}
+  #toPlan:not([hidden]){display:block;position:absolute;right:10px;bottom:96px;z-index:5;background:var(--acc);color:#1a1100;border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:700;font-size:15px;box-shadow:0 4px 14px #000a}
+  .opjump{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;position:sticky;top:-12px;z-index:3;margin:0 -14px 8px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .opjump::-webkit-scrollbar{display:none}
+  .opjump button{flex:none;min-height:38px;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px}
+  .opjump button.pri{background:var(--acc);color:#1a1100;border-color:var(--acc);font-weight:700}
+  #p-area details.sec{scroll-margin-top:60px}
 }
+@media(max-width:860px) and (pointer:coarse){#zIn,#zOut{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -196,7 +228,7 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
     <div id="legend"></div>
     <div id="coord">–</div>
     <div id="tip"></div>
-    <div id="toast" role="status"></div>
+    <div id="toast" role="status"></div><button id="toPlan" type="button" hidden>&#9650; Back to the op</button>
     <div id="cqBar" hidden role="group" aria-label="Conquest heatmap">
       <div class="row" style="flex-wrap:nowrap;gap:8px;align-items:center"><b style="white-space:nowrap">Fronts</b><select id="cqD" style="width:auto" aria-label="Days"><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option></select><span id="cqT" class="mute" style="flex:1;font-size:13px"></span><button class="b sm" id="cqLb">Leaderboard</button><button class="b sm" id="cqX" aria-label="Close the heatmap">&#10005;</button></div>
     </div>
@@ -209,7 +241,7 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
       <label for="pickIn">Player name</label><input type="search" id="pickIn" list="players" placeholder="Start typing a name" autocomplete="off"><p class="mute" id="pickMsg" style="margin:6px 0 0;font-size:14px"></p>
       <div class="row"><button class="b pri" id="pickOk">Show my castles</button><button class="b" id="pickSkip">Skip</button></div></div></div>
   </div>
-  <aside><div id="asGrip" title="Drag to make this panel wider or narrower. Double-click to reset." role="separator" aria-orientation="vertical" aria-label="Resize panel"></div>
+  <aside><div id="sheetGrip" aria-hidden="true"><span></span></div><div id="asGrip" title="Drag to make this panel wider or narrower. Double-click to reset." role="separator" aria-orientation="vertical" aria-label="Resize panel"></div>
     <nav role="tablist">
       <button class="sheetbtn" id="sheetBtn" aria-label="Open or close the panel" aria-expanded="false">&#9652;</button>
       <button role="tab" data-tab="castle" aria-selected="true">Castle</button>
@@ -271,6 +303,7 @@ td input[type=text],td input[type=number]{min-height:34px;padding:4px 6px}
     </section>
     <section class="pane" id="p-area" hidden>
       <h2>Area op</h2>
+      <div id="opJump" class="opjump" aria-label="Jump to a part of the op"><button data-j="team">Team</button><button data-j="targets">Targets</button><button data-j="areas">Areas</button><button data-j="troops">Timing</button><button data-j="plan">Plan</button><button data-j="map">Map</button><button data-j="draw" class="pri">Draw on map</button></div>
       <p class="mute">1. Add your team. 2. Pick enemy players to hit, or switch the map to Area and draw boxes. 3. Set the landing time. 4. Copy each player's orders from the Plan.</p>
       <div class="row" style="margin:6px 0"><select id="opSel" style="flex:1;width:auto" aria-label="Saved op"></select><button class="b sm" id="opNew">New op</button><button class="b sm" id="opDup">Copy</button><button class="b sm" id="opRen">Rename</button><button class="b sm" id="opDel">Delete</button></div>
       <div class="row" style="margin:0 0 6px"><span class="mute" style="flex:1;font-size:13px">Ops save as you go and sync to your account. Make a new op per attack and pick old ones here.</span><button class="b sm" id="opExp" title="Download this op as a file">Export</button><label class="b sm" style="display:inline-flex;align-items:center;cursor:pointer">Import<input type="file" id="opImp" accept=".json,application/json" hidden></label></div>
@@ -524,7 +557,8 @@ const rx=h=>h.x+shift(h.y), ry=h=>h.y*rowH();
 const sx=h=>(rx(h)-V.cx)*V.s+cw/2, sy=h=>(ry(h)-V.cy)*V.s+ch/2;
 function fit(list){const L=list&&list.length?list:W.H;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const h of L){a=Math.min(a,rx(h));b=Math.max(b,rx(h));c=Math.min(c,ry(h));d=Math.max(d,ry(h))}
   V.cx=(a+b)/2;V.cy=(c+d)/2;V.s=Math.max(1.5,Math.min(40,Math.min(cw/(b-a+6),ch/(d-c+6))));draw()}
-function center(h,z){V.cx=rx(h);V.cy=ry(h);if(z)V.s=Math.max(V.s,z);draw()}
+function center(h,z){V.cx=rx(h);V.cy=ry(h);if(z)V.s=Math.max(V.s,z);if(isPhone())phoneLift();draw()}
+function phoneLift(){const a=$('aside');if(a.classList.contains('min'))return;const H=document.querySelector('main').getBoundingClientRect().height;if(a.getBoundingClientRect().height>H*.55)a.style.setProperty('--sheetH','45%');V.cy+=a.getBoundingClientRect().height/2/V.s}
 function resize(){const r=wrap.getBoundingClientRect(),dp=devicePixelRatio||1;cw=r.width;ch=r.height;cv.width=Math.round(cw*dp);cv.height=Math.round(ch*dp);ctx.setTransform(dp,0,0,dp,0,0);draw()}
 const ro=new ResizeObserver(resize);ro.observe(wrap);
 function draw(){if(!raf)raf=requestAnimationFrame(paint)}
@@ -683,7 +717,7 @@ function clickAt(px,py){const h=pick(px,py);
   if(mode==='paint'){if(!h)return;if(!h.o){toast('Free castles have no owner to mark');return}
     const useA=brush.on==='a'&&h.a;setMark(useA?'a':'p',useA?h.a:h.o,brush.m);toast((useA?aname(h.a):pname(h.o))+': '+(brush.m==='x'?'mark cleared':MARK[brush.m]));return}
   if(mode==='meas'){if(!h)return;if(meas.length>=2)meas=[];meas.push(h);showMeas();draw();return}
-  sel=h;hiOwner=null;draw();renderCastle();if(h){tab('castle');sheet(true)}}
+  sel=h;hiOwner=null;draw();renderCastle();if(h){tab('castle');if(isPhone()){const a=$('aside');sheet.prevH=a.style.getPropertyValue('--sheetH');sheet(true);a.style.setProperty('--sheetH','45%');V.cx=rx(h);V.cy=ry(h);V.cy+=a.getBoundingClientRect().height/2/V.s;draw();toPlanUpd()}else sheet(true)}}
 function showMeas(){const e=$('#meas');if(!meas.length){e.style.display='none';return}e.style.display='block';
   if(meas.length<2){e.innerHTML=`From <b>${esc(hname(meas[0]))}</b> (${meas[0].x}, ${meas[0].y}). Click a second castle.`;return}
   const d=dist(meas[0],meas[1]);e.innerHTML=`<b>${esc(hname(meas[0]))}</b> → <b>${esc(hname(meas[1]))}</b><div class="big">${dstr(d)} fields</div><div class="times">${S.units.map((u,i)=>`<span>${esc(u[0])}</span><b>${dur(d*spd(i,meas[0]))}</b>`).join('')}</div><p class="mute" style="margin:4px 0 0;font-size:13px">${hasRes(meas[0])?'With '+resName(meas[0])+' (+5%)':'No '+resName(meas[0])}, from the first castle.</p>`}
@@ -697,11 +731,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('.seg[data-k] but
 /* ---------- tabs ---------- */
 let curTab='castle';
 function tab(t){curTab=t;if(t==='players')setTimeout(renderPlayers,0);$$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.pane').forEach(p=>p.hidden=p.id!=='p-'+t);
-  if(t==='paint')renderPaint();if(t==='find')runFind();if(t==='area')renderArea();if(t==='setup')renderSetup()}
-$$('nav button[data-tab]').forEach(b=>b.onclick=()=>{const open=!$('aside').classList.contains('min');if(isPhone()&&open&&curTab===b.dataset.tab){sheet(false);return}tab(b.dataset.tab);sheet(true)});
+  if(t==='paint')renderPaint();if(t==='find')runFind();if(t==='area')renderArea();if(t==='setup')renderSetup();toPlanUpd()}
+$$('nav button[data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab!=='area')toPlanUpd.ctx=false;const open=!$('aside').classList.contains('min');if(isPhone()&&open&&curTab===b.dataset.tab){sheet(false);return}tab(b.dataset.tab);sheet(true)});
 // Bottom sheet on phones: starts closed so the map gets the screen; opens for a tab or a tapped castle.
 function isPhone(){return matchMedia('(max-width:860px)').matches}
-function sheet(open){const a=$('aside');a.classList.toggle('min',!open);$('#sheetBtn').textContent=open?'\u25BE':'\u25B4';$('#sheetBtn').setAttribute('aria-expanded',String(open))}
+function toPlanUpd(){const b=$('#toPlan');if(!b)return;let t='';try{t=curTab}catch(e){}if(t==='area')toPlanUpd.ctx=true;const min=$('aside').classList.contains('min');
+  const show=isPhone()&&toPlanUpd.ctx&&(min||t!=='area');b.hidden=!show;b.style.bottom=show&&!min?($('aside').getBoundingClientRect().height+10)+'px':''}
+{const g=$('#sheetGrip'),a=$('aside'),m=document.querySelector('main');let y0=null,h0=0,moved=false;const saved=localStorage.getItem('lk-sheetH');if(saved)a.style.setProperty('--sheetH',saved);
+  const setH=h=>{const H=m.getBoundingClientRect().height;h=Math.max(140,Math.min(H*.94,h));a.style.setProperty('--sheetH',Math.round(h)+'px');return h};
+  g.addEventListener('pointerdown',e=>{y0=e.clientY;h0=a.classList.contains('min')?0:a.getBoundingClientRect().height;moved=false;g.setPointerCapture(e.pointerId)});
+  g.addEventListener('pointermove',e=>{if(y0==null)return;const dy=y0-e.clientY;if(Math.abs(dy)>6)moved=true;if(!moved)return;if(a.classList.contains('min'))sheet(true);setH(h0+dy);if(typeof resize==='function')resize()});
+  g.addEventListener('pointerup',e=>{if(y0==null)return;const H=m.getBoundingClientRect().height;
+    if(!moved){if(a.classList.contains('min'))sheet(true);else{const full=a.getBoundingClientRect().height>H*.8;a.style.setProperty('--sheetH',full?'58%':'94%')}}
+    else{const h=a.getBoundingClientRect().height;if(h<170)sheet(false);else if(h>H*.82)a.style.setProperty('--sheetH','94%')}
+    localStorage.setItem('lk-sheetH',a.style.getPropertyValue('--sheetH')||'58%');y0=null;requestAnimationFrame(toPlanUpd)})}
+function sheet(open){const a=$('aside'),pn=document.querySelector('.pane:not([hidden])');if(!open&&pn&&!a.classList.contains('min'))sheet.top=[pn.id,pn.scrollTop];a.classList.toggle('min',!open);if(open&&pn&&sheet.top&&sheet.top[0]===pn.id)requestAnimationFrame(()=>pn.scrollTop=sheet.top[1]);toPlanUpd();$('#sheetBtn').textContent=open?'\u25BE':'\u25B4';$('#sheetBtn').setAttribute('aria-expanded',String(open))}
 $('#sheetBtn').onclick=()=>sheet($('aside').classList.contains('min'));
 if(isPhone())sheet(false);
 
@@ -739,7 +783,9 @@ function renderCastle(){const el=$('#p-castle');const h=sel;
   if($('#cHi'))$('#cHi').onclick=()=>{hiOwner=h.o;const L=W.H.filter(x=>x.o===h.o);fit(L.length>1?L:[h]);toast(L.length+' castles of '+pname(h.o))};
   if($('#cUnit'))$('#cUnit').onchange=e=>{S.unit=+e.target.value;save();renderCastle()};
 }
-document.addEventListener('click',e=>{const r=e.target.closest('.res[data-h]');if(!r||e.target.closest('button'))return;const h=W.H.find(x=>x.id===r.dataset.h);if(h){sel=h;center(h,Math.max(V.s,10));renderCastle();if(curTab!=='castle'&&curTab!=='find')tab('castle')}});
+document.addEventListener('click',e=>{const r=e.target.closest('.res[data-h]');if(!r||e.target.closest('button'))return;const h=W.H.find(x=>x.id===r.dataset.h);if(h){sel=h;center(h,Math.max(V.s,10));renderCastle();if(curTab!=='castle'&&curTab!=='find'&&!(isPhone()&&curTab==='area'))tab('castle')}});
+$('#toPlan').onclick=()=>{if(sheet.prevH)$('aside').style.setProperty('--sheetH',sheet.prevH);sheet.prevH=null;tab('area');sheet(true)};
+$('#opJump').addEventListener('click',e=>{const b=e.target.closest('button[data-j]');if(!b)return;const j=b.dataset.j;if(j==='draw'){setMode('area');return}if(j==='map'){sheet(false);return}const d=document.querySelector('#p-area details.sec[data-sec="'+j+'"]');if(d){d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'})}});
 
 /* ---------- paint pane ---------- */
 function renderPaint(){if(!W)return;const cnt={me:0,my:0,f:0,e:0,n:0,u:0,free:0};for(const h of W.H)cnt[status(h)]++;
@@ -991,7 +1037,7 @@ $('#tpAdd').onclick=()=>{const p=matchP($('#tpNew').value);if(!p){toast('No play
   if(e.target.closest('.apx')){const b=e.target.closest('.apx');if(b.dataset.g!=null)a.gids=(a.gids||[]).filter(g=>g!==b.dataset.g);else a.pids=(a.pids||[]).filter(id=>id!==b.dataset.p);save();replan();draw();renderArea();return}
   if(e.target.closest('.ak')){a.k={take:'hard',hard:'fake',fake:'take'}[a.k];save();replan();draw();renderArea();return}
   if(e.target.closest('.ad')){S.aop.areas=S.aop.areas.filter(x=>x!==a);save();replan();draw();renderArea()}
-  if(e.target.closest('.az')){const L=inArea(a);if(L.length)fit(L.length>1?L:[L[0]]);if(V.s<36){V.s=36;draw()}}}));
+  if(e.target.closest('.az')){if(isPhone())sheet(false);const L=inArea(a);if(L.length)fit(L.length>1?L:[L[0]]);if(V.s<36){V.s=36;draw()}}}));
 $('#tgList').addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.tgc'))d.open?openT.add(d.dataset.a):openT.delete(d.dataset.a)},true);
 ['capMin','capMax','hfMin','hfMax','ftMin','ftMax','fhMin','fhMax','hfPer','fkMin','fkMax'].forEach(k=>$('#q'+k[0].toUpperCase()+k.slice(1)).addEventListener('change',e=>{S.aop[k]=Math.max(0,+e.target.value||0);save();renderArea();draw()}));
 $('#qLand').onchange=e=>{S.aop.land=e.target.value;save();renderArea()};
@@ -1072,7 +1118,7 @@ $('#sExport').onclick=()=>{const t=JSON.stringify({marks:S.marks,ac:S.ac,colors:
 $('#sImport').onclick=()=>{try{const d=JSON.parse($('#sBox').value);if(!d||typeof d!=='object'||!d.marks)throw 0;S=merge(Object.assign(clone(S),d));calcMine();readVars();save();renderAll();toast('Backup restored')}catch(x){toast('That text is not a backup from this page')}};
 
 /* ---------- mode buttons ---------- */
-function setMode(m){mode=m;$$('.tb [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));$('#brush').classList.toggle('show',m==='paint');$('#areaStrip').classList.toggle('show',m==='area');if(m==='area'&&curTab!=='area')tab('area');if(m!=='meas'){meas=[];showMeas()}cv.style.cursor=m==='sel'?'crosshair':'cell';draw()}
+function setMode(m){mode=m;$$('.tb [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));$('#brush').classList.toggle('show',m==='paint');$('#areaStrip').classList.toggle('show',m==='area');if(m==='area'&&curTab!=='area')tab('area');if(m==='area'&&isPhone()){sheet(false);toast(ashape==='poly'?'Tap corners on the map, then Done':'Drag on the map to draw an area')}if(m!=='meas'){meas=[];showMeas()}cv.style.cursor=m==='sel'?'crosshair':'cell';draw()}
 $$('.tb [data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $$('#brush [data-on]').forEach(b=>b.onclick=()=>{brush.on=b.dataset.on;$$('#brush [data-on]').forEach(x=>x.classList.toggle('on',x===b))});
 $$('#brushMark button').forEach(b=>b.onclick=e=>{e.stopPropagation();brush.m=b.dataset.m;$$('#brushMark button').forEach(x=>x.classList.toggle('on',x===b))});
